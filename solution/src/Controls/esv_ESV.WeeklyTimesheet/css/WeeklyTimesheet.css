@@ -1,0 +1,402 @@
+/* Weekly Timesheet — hero control. Tokens mirror DESIGN-SPEC.md (pixel-twin contract). */
+.wt-root {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 13px;
+    color: #242424;
+    background: #ffffff;
+    border: 1px solid #e1dfdd;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04);
+    padding: 16px;
+    box-sizing: border-box;
+}
+.wt-root *,
+.wt-root *::before,
+.wt-root *::after {
+    box-sizing: border-box;
+}
+
+/* ---- header ---- */
+.wt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+.wt-titlewrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.wt-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+.wt-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.wt-sum {
+    font-size: 12px;
+    color: #616161;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #f3f2f1;
+    white-space: nowrap;
+}
+.wt-sum strong {
+    color: #242424;
+    font-weight: 700;
+}
+.wt-sum-billable {
+    background: rgba(16, 124, 16, 0.12);
+}
+.wt-sum-billable strong {
+    color: #0e700e;
+}
+
+.wt-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.wt-week-label {
+    min-width: 168px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 13px;
+}
+.wt-nav-btn {
+    border: 1px solid #e1dfdd;
+    background: #fff;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.2;
+    color: #242424;
+}
+.wt-nav-btn:hover {
+    background: #f3f2f1;
+}
+.wt-today-btn {
+    font-weight: 600;
+}
+
+.wt-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.wt-btn {
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+.wt-btn-primary {
+    background: #0f6cbd;
+    color: #fff;
+}
+.wt-btn-primary:hover {
+    background: #115ea3;
+}
+.wt-btn-ghost {
+    background: #fff;
+    color: #242424;
+    border-color: #e1dfdd;
+    font-weight: 400;
+}
+.wt-btn-ghost:hover {
+    background: #f3f2f1;
+}
+.wt-btn-commit {
+    background: #0f6cbd;
+    color: #fff;
+    border-color: #0f6cbd;
+    font-weight: 600;
+}
+.wt-btn-commit:hover {
+    background: #115ea3;
+}
+
+/* ---- prompt bar (Beat 2 inline action) ---- */
+.wt-promptbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    border: 1px solid #d8d2ec;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #f3f9ff 0%, #faf5ff 100%);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.wt-spark {
+    font-size: 16px;
+    line-height: 1;
+    flex: 0 0 auto;
+}
+.wt-prompt-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 1px solid #d1d1d1;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #242424;
+    background: #fff;
+    outline: none;
+}
+.wt-prompt-input:focus {
+    border-color: #0f6cbd;
+    box-shadow: 0 0 0 1px #0f6cbd;
+}
+.wt-prompt-input::placeholder {
+    color: #909090;
+}
+.wt-ask-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+/* ---- status line ---- */
+.wt-status {
+    font-size: 12px;
+    color: #616161;
+    min-height: 0;
+    margin-bottom: 0;
+}
+.wt-status:not(:empty) {
+    min-height: 18px;
+    margin-bottom: 8px;
+}
+.wt-status-ok {
+    color: #0e700e;
+}
+.wt-status-err {
+    color: #b10e1c;
+}
+.wt-status-busy {
+    color: #616161;
+    font-style: italic;
+}
+
+/* ---- grid ---- */
+.wt-grid {
+    overflow-x: auto;
+    border: 1px solid #edebe9;
+    border-radius: 8px;
+}
+.wt-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    min-width: 720px;
+}
+.wt-table th,
+.wt-table td {
+    border-bottom: 1px solid #edebe9;
+    border-right: 1px solid #edebe9;
+    padding: 8px 10px;
+    text-align: center;
+    white-space: nowrap;
+    height: 40px;
+}
+.wt-table th:last-child,
+.wt-table td:last-child {
+    border-right: none;
+}
+.wt-table tbody tr:nth-child(even) {
+    background: #fbfbfa;
+}
+.wt-table tbody tr:hover {
+    background: #f3f2f1;
+}
+
+/* header */
+.wt-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #faf9f8;
+    font-weight: 600;
+    font-size: 12px;
+    color: #444;
+}
+.wt-col-day {
+    width: 64px;
+}
+.wt-col-day .wt-dow {
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 11px;
+    color: #616161;
+}
+.wt-col-day .wt-dom {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #242424;
+    line-height: 1.2;
+}
+
+/* sticky project column */
+.wt-col-project,
+.wt-cell-project {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    text-align: left;
+    min-width: 240px;
+    background: #fff;
+    border-left: 3px solid transparent;
+    box-shadow: 1px 0 0 #edebe9;
+}
+.wt-table thead th.wt-col-project {
+    z-index: 4;
+    background: #faf9f8;
+}
+.wt-table tbody tr:nth-child(even) .wt-cell-project {
+    background: #fbfbfa;
+}
+.wt-table tbody tr:hover .wt-cell-project {
+    background: #f3f2f1;
+}
+.wt-cell-project {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.wt-proj-label {
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+}
+.wt-proj-path {
+    font-size: 11px;
+    font-weight: 500;
+    color: #616161;
+    white-space: nowrap;
+}
+.wt-proj-leaf {
+    font-size: 13px;
+    font-weight: 600;
+    color: #242424;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wt-chip {
+    flex: 0 0 auto;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 9px;
+    line-height: 1.5;
+}
+
+/* day cells */
+.wt-cell-day {
+    font-variant-numeric: tabular-nums;
+}
+.wt-pill {
+    display: inline-block;
+    min-width: 28px;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #242424;
+}
+.wt-weekend {
+    background: #faf9f8;
+}
+.wt-today {
+    background: #eff6fc;
+}
+.wt-table thead th.wt-today {
+    box-shadow: inset 0 -2px 0 #0f6cbd;
+}
+.wt-yesterday {
+    background: rgba(247, 99, 12, 0.06);
+}
+.wt-table thead th.wt-yesterday {
+    box-shadow: inset 0 -2px 0 #f7630c;
+}
+/* staged drafts: entries Copilot just added, pending the user's Submit */
+.wt-cell-day.wt-staged {
+    background: rgba(15, 108, 189, 0.07);
+}
+.wt-pill-staged {
+    color: #0f6cbd;
+    font-weight: 700;
+    outline: 1.5px dashed #0f6cbd;
+    outline-offset: 1px;
+    animation: wt-staged-pulse 1.6s ease-in-out 0s 3;
+}
+@keyframes wt-staged-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(15, 108, 189, 0); }
+    50% { box-shadow: 0 0 0 3px rgba(15, 108, 189, 0.18); }
+}
+
+/* totals column */
+.wt-col-total,
+.wt-cell-total {
+    width: 72px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: #fafafa;
+}
+.wt-table tbody tr:hover .wt-cell-total {
+    background: #f0eeec;
+}
+
+/* empty */
+.wt-empty {
+    color: #8a8886;
+    font-style: italic;
+    padding: 22px;
+}
+
+/* footer */
+.wt-table tfoot td {
+    position: sticky;
+    bottom: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: #f3f2f1;
+    border-top: 1px solid #d8d4d0;
+    border-bottom: none;
+}
+.wt-foot-label {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    box-shadow: 1px 0 0 #d8d4d0;
+}
+.wt-foot-total {
+    background: #e6e3e0;
+}
+.wt-cap-under {
+    color: #616161;
+}
+.wt-cap-full {
+    color: #0e700e;
+}
+.wt-cap-over {
+    color: #b86a00;
+}

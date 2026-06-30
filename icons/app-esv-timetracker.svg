@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none" role="img" aria-label="ESV Time Tracker">
+  <defs>
+    <linearGradient id="esvTile" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1F6FD0"/>
+      <stop offset="1" stop-color="#5A45D8"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#esvTile)"/>
+  <circle cx="50" cy="50" r="30" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+  <path d="M50 50 V30" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M50 50 H68" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="50" cy="50" r="5" fill="#FFFFFF"/>
+  <circle cx="92" cy="92" r="19" fill="#1FB866" stroke="url(#esvTile)" stroke-width="7"/>
+  <path d="M83 93 L89 99 L101 85" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

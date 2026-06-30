@@ -1,0 +1,145 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{6d8e58f7-7270-4642-ab2b-e573acea7e8b}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{bceca180-5496-4509-b6b0-b89684eebd5e}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{d2ad8898-2a85-4e54-8d76-ffa7f3964413}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{acd6ddd6-3349-4c08-8763-ec37c60e6076}">
+                        <labels>
+                          <label description="Title" languagecode="1033" />
+                        </labels>
+                        <control id="esv_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{06d4c090-306c-4320-8fe1-2db54e112483}">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="true" IsUserDefined="1" id="{2a10c4d1-1101-4a01-9a01-0000000000c0}" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Time Entry Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000c1}">
+                        <labels>
+                          <label description="Project" languagecode="1033" />
+                        </labels>
+                        <control id="esv_project" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="esv_project" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000c2}">
+                        <labels>
+                          <label description="Date" languagecode="1033" />
+                        </labels>
+                        <control id="esv_date" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="esv_date" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000c3}">
+                        <labels>
+                          <label description="Duration (hours)" languagecode="1033" />
+                        </labels>
+                        <control id="esv_duration" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_duration" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000c4}">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="esv_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_status" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000c5}" rowspan="2">
+                        <labels>
+                          <label description="Description" languagecode="1033" />
+                        </labels>
+                        <control id="esv_description" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="esv_description" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="true" IsUserDefined="1" id="{1fa1de65-7aed-4f58-8652-7110d15a358d}" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Weekly Timesheet" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b1c0582d-7505-4b32-8bd0-bed1e288e875}" showlabel="false" rowspan="16" auto="false">
+                        <labels>
+                          <label description="Weekly Timesheet" languagecode="1033" />
+                        </labels>
+                        <control id="WeeklyTimesheetMatrix" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="esv_name" uniqueid="{3c82b0c5-7d6b-46a9-b539-7a6eb0bcc18f}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <controlDescriptions>
+        <controlDescription forControl="{3c82b0c5-7d6b-46a9-b539-7a6eb0bcc18f}">
+          <customControl formFactor="0" name="esv_ESV.WeeklyTimesheet">
+            <parameters>
+              <anchorField>esv_name</anchorField>
+              <copilotPrompt static="true" type="SingleLine.Text">Log my Contoso migration work this week: 4 hours Monday, Tuesday, and Wednesday.</copilotPrompt>
+              <weekOffset static="true" type="Whole.None">0</weekOffset>
+              <showTestButton static="true" type="TwoOptions">true</showTestButton>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="esv_ESV.WeeklyTimesheet">
+            <parameters>
+              <anchorField>esv_name</anchorField>
+              <copilotPrompt static="true" type="SingleLine.Text">Log my Contoso migration work this week: 4 hours Monday, Tuesday, and Wednesday.</copilotPrompt>
+              <weekOffset static="true" type="Whole.None">0</weekOffset>
+              <showTestButton static="true" type="TwoOptions">true</showTestButton>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="esv_ESV.WeeklyTimesheet">
+            <parameters>
+              <anchorField>esv_name</anchorField>
+              <copilotPrompt static="true" type="SingleLine.Text">Log my Contoso migration work this week: 4 hours Monday, Tuesday, and Wednesday.</copilotPrompt>
+              <weekOffset static="true" type="Whole.None">0</weekOffset>
+              <showTestButton static="true" type="TwoOptions">true</showTestButton>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

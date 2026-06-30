@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModuleSiteMap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SiteMapUniqueName>esv_ESVTimeTracker</SiteMapUniqueName>
+  <EnableCollapsibleGroups>True</EnableCollapsibleGroups>
+  <ShowHome>True</ShowHome>
+  <ShowPinned>True</ShowPinned>
+  <ShowRecents>True</ShowRecents>
+  <SiteMap IntroducedVersion="7.0.0.0">
+    <Area Id="area_timetracking" ResourceId="SitemapDesigner.NewTitle" DescriptionResourceId="SitemapDesigner.NewTitle" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Time Tracking" />
+      </Titles>
+      <Descriptions>
+        <Description LCID="1033" Description="Projects, weekly time entries, and budget tracking for the ESV consultancy." />
+      </Descriptions>
+      <Group Id="group_track" ResourceId="SitemapDesigner.NewGroup" DescriptionResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Track" />
+        </Titles>
+        <SubArea Id="subarea_projects" VectorIcon="/WebResources/esv_project_icon" Icon="/WebResources/esv_project_icon" Entity="esv_project" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">
+          <Titles>
+            <Title LCID="1033" Title="Projects" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_timesheet" VectorIcon="/WebResources/msdyn_clock-pause.svg" Icon="/WebResources/msdyn_clock-pause.svg" Entity="esv_timesheet" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">
+          <Titles>
+            <Title LCID="1033" Title="Timesheet" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_timeentries" VectorIcon="/WebResources/esv_timeentry_icon" Icon="/WebResources/esv_timeentry_icon" Entity="esv_timeentry" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">
+          <Titles>
+            <Title LCID="1033" Title="Time Entries" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="group_reports" ResourceId="SitemapDesigner.NewGroup" DescriptionResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Reports" />
+        </Titles>
+        <SubArea Id="subarea_budgetrisk" VectorIcon="/WebResources/msdyn_/Icons/AnalysisResult.svg" Icon="/WebResources/msdyn_/Icons/AnalysisResult.svg" Entity="esv_project" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">
+          <Titles>
+            <Title LCID="1033" Title="Budget Risk" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+  </SiteMap>
+  <LocalizedNames>
+    <LocalizedName description="ESV Time Tracker" languagecode="1033" />
+  </LocalizedNames>
+</AppModuleSiteMap>

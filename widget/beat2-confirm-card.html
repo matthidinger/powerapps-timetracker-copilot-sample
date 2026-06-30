@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log time — confirm</title>
+  <!--
+    Time-tracker — log-time confirm card (custom MCP App widget).
+    Replaces the declarative agent's auto-generated create_record FORM as the confirm gate.
+
+    Flow:
+      user (in the in-app inline M365 Copilot panel): "Log my Contoso migration work this
+        week: 4 hours Monday, Tuesday, and Wednesday."
+      -> agent routes to the custom tool  esv_esvtimetracker_log_time_entries  (propose mode)
+      -> tool parses the NL into entries and returns this widget + structuredContent:
+           { intent:"log_time", entries:[{day,date,projectName,projectCategory,
+             projectCategoryName,hours}], totalHours, weekOf }
+      -> this card renders a SMALL confirm chip: Day | Project | Hours + total
+      -> user clicks "Save to timesheet"
+      -> card calls callServerTool({ name: TOOL_NAME, arguments:{ commit:true, entries } })
+         which creates N esv_timeentry Draft rows (mainstream Dataverse create: real
+         validation, rules, security)
+      -> the WeeklyTimesheet PCF already on screen re-queries (scheduleRefresh) and paints
+         the new Draft rows as staged cells; the user reviews and Submits the week.
+
+    The visual payoff is the MATRIX lighting up behind this panel, so this card stays small
+    (a confirm chip, not a second timesheet).
+
+    Self-contained: paste the whole file into the Power Apps custom-tool "Custom UI" box for
+    the log_time_entries tool, then Publish. Local debug: serve the dir
+    (python -m http.server 8753) and open in a browser — connect() finds no host, so the
+    connect-aware safety net falls back to SAMPLE_DATA for preview only.
+
+    Tokens mirror DESIGN-SPEC.md so the chip reads as the same product as the matrix.
+  -->
+  <script src="https://unpkg.com/@fluentui/web-components@beta/dist/web-components.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px;
+      font-family: var(--fontFamilyBase, "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif);
+      font-size: 14px; line-height: 1.5;
+      background: var(--colorNeutralBackground1, #fff);
+      color: var(--colorNeutralForeground1, #242424);
+      overflow-x: hidden;
+    }
+
+    .card {
+      max-width: 420px;
+      border: 1px solid var(--colorNeutralStroke1, #e1dfdd);
+      border-radius: 10px;
+      background: var(--colorNeutralBackground1, #fff);
+      box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+      overflow: hidden;
+    }
+
+    /* Header: a thin Copilot-tinted strip so the chip reads as an agent action. */
+    .card-head {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      background: var(--copilot-grad, linear-gradient(90deg, #f3f9ff, #faf5ff));
+      border-bottom: 1px solid var(--colorNeutralStroke2, #edebe9);
+    }
+    .spark { width: 16px; height: 16px; flex: 0 0 auto; color: #0f6cbd; }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--colorNeutralForeground1, #242424); }
+    .card-sub { font-size: 12px; font-weight: 400; color: var(--colorNeutralForeground2, #616161); }
+
+    table.entries { width: 100%; border-collapse: collapse; }
+    table.entries th, table.entries td { padding: 8px 14px; text-align: left; }
+    table.entries thead th {
+      font-size: 11px; font-weight: 600; letter-spacing: .02em;
+      color: var(--colorNeutralForeground3, #8a8886);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--colorNeutralStroke2, #edebe9);
+    }
+    table.entries tbody td { border-bottom: 1px solid var(--colorNeutralStroke2, #f3f2f1); }
+    table.entries tbody tr:last-child td { border-bottom: none; }
+    .col-day { width: 86px; color: var(--colorNeutralForeground2, #616161); font-variant-numeric: tabular-nums; }
+    .col-proj { font-weight: 500; color: var(--colorNeutralForeground1, #242424); }
+    .col-hours { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+
+    /* The hours pill uses the project category tint — same language as a matrix cell. */
+    .hours-pill {
+      display: inline-block; padding: 1px 8px; border-radius: 10px;
+      font-weight: 600; font-size: 13px;
+    }
+    .proj-accent { display: inline-block; width: 3px; height: 14px; border-radius: 2px; margin-right: 8px; vertical-align: -2px; }
+
+    tfoot td { padding: 9px 14px; border-top: 1px solid var(--colorNeutralStroke1, #e1dfdd); }
+    .total-label { font-size: 12px; font-weight: 600; color: var(--colorNeutralForeground2, #616161); }
+    .total-val { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--colorNeutralForeground1, #242424); }
+
+    .actions { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 14px; background: var(--colorNeutralBackground2, #faf9f8); }
+    button {
+      font: inherit; font-weight: 600; font-size: 13px; cursor: pointer;
+      border-radius: 6px; padding: 7px 14px; border: 1px solid transparent; transition: filter .12s ease, background .12s ease;
+    }
+    button:disabled { cursor: default; opacity: .55; }
+    .btn-primary { background: var(--copilot-primary, #0f6cbd); color: #fff; }
+    .btn-primary:not(:disabled):hover { filter: brightness(1.06); }
+    .btn-ghost { background: transparent; color: var(--colorNeutralForeground2, #424242); border-color: var(--colorNeutralStroke1, #d1d1d1); }
+    .btn-ghost:not(:disabled):hover { background: var(--colorNeutralBackground3, #f3f2f1); }
+
+    .status { padding: 0 14px 12px; font-size: 12px; }
+    .status.ok { color: #0f6cbd; }
+    .status.err { color: #b10e1c; }
+    .status.busy { color: var(--colorNeutralForeground2, #616161); }
+    .hidden { display: none !important; }
+
+    .saved-state { padding: 18px 14px; text-align: center; }
+    .saved-state .check { font-size: 22px; color: #107c10; }
+    .saved-state .msg { margin-top: 4px; font-size: 13px; color: var(--colorNeutralForeground1, #242424); }
+    .saved-state .sub { margin-top: 2px; font-size: 12px; color: var(--colorNeutralForeground2, #616161); }
+
+    /* Build-freshness badge — survives even if body JS is cached stale. */
+    .ver-badge { position: fixed; right: 6px; bottom: 4px; font-size: 9px; color: #c8c6c4; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="card-root">
+    <div class="card"><div class="status busy" style="padding:18px 14px">Reading your request…</div></div>
+  </div>
+
+  <script type="module">
+    // App is a NAMED export — { App }. A default import makes App undefined ("not a constructor").
+    import { App } from 'https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps/+esm';
+    import { webLightTheme, webDarkTheme } from 'https://cdn.jsdelivr.net/npm/@fluentui/tokens/+esm';
+
+    const WIDGET_VERSION = 'v4';
+    // The tool this card binds to. Propose mode returns this card. (Only used by the
+    // callServerTool FALLBACK below — the primary Save path is the Power Apps host bridge.)
+    const TOOL_NAME = 'esv_esvtimetracker_log_time_entries';
+    // Primary Save path (the in-app surface): post a Power Apps host action that the
+    // WeeklyTimesheet PCF catches via Xrm.Copilot.addActionHandler(HOST_ACTION, ...). The PCF
+    // creates the Draft rows (mainstream Dataverse) and refreshes the matrix in place. This is
+    // the documented MDA Copilot pattern and bypasses the LLM (no double hop).
+    // Docs: learn.microsoft.com/power-apps/maker/model-driven-apps/customize-microsoft-365-copilot-chat
+    const HOST_ACTION = 'esv.logTime.save';
+
+    // Category accent → matches DESIGN-SPEC §4. Standard = billable green; everything else maps
+    // by value, then by name, then a stable hash so real data can never break the render.
+    const CATEGORY_BY_VALUE = {
+      100000000: { name: 'Standard', accent: '#107C10', tint: 'rgba(16,124,16,.12)' },
+      100000001: { name: 'Invest',   accent: '#0078D4', tint: 'rgba(0,120,212,.12)' },
+      100000002: { name: 'Internal', accent: '#8764B8', tint: 'rgba(135,100,184,.12)' },
+      100000003: { name: 'Absence',  accent: '#A0A0A0', tint: 'rgba(160,160,160,.16)' }
+    };
+    const CATEGORY_BY_NAME = {
+      standard: CATEGORY_BY_VALUE[100000000], invest: CATEGORY_BY_VALUE[100000001],
+      internal: CATEGORY_BY_VALUE[100000002], absence: CATEGORY_BY_VALUE[100000003]
+    };
+    function hashString(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0; return h; }
+    const HASH_PALETTE = ['#0078d4','#107c10','#8764b8','#ca5010','#008272','#c239b3','#c19c00'];
+    function categoryFor(entry) {
+      const v = entry?.projectCategory;
+      if (v != null && CATEGORY_BY_VALUE[v]) return CATEGORY_BY_VALUE[v];
+      const n = String(entry?.projectCategoryName ?? '').trim().toLowerCase();
+      if (CATEGORY_BY_NAME[n]) return CATEGORY_BY_NAME[n];
+      const accent = HASH_PALETTE[hashString(n || String(entry?.projectName ?? '')) % HASH_PALETTE.length];
+      return { name: entry?.projectCategoryName || '', accent, tint: hexToTint(accent) };
+    }
+    function hexToTint(hex) {
+      const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+      if (!m) return 'rgba(15,108,189,.12)';
+      return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},.12)`;
+    }
+
+    let mcpApp = null, connected = false, hasRenderedData = false;
+    let model = null; // { entries:[...], totalHours, weekOf }
+
+    function applyTheme(theme) {
+      const tokens = theme === 'dark' ? webDarkTheme : webLightTheme;
+      const root = document.documentElement;
+      for (const [t, val] of Object.entries(tokens)) root.style.setProperty('--' + t, val);
+      document.body.style.background = 'var(--colorNeutralBackground1)';
+      document.body.style.color = 'var(--colorNeutralForeground1)';
+    }
+
+    // ── Helpers ──
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = String(t ?? ''); return d.innerHTML; }
+    function fmtHours(h) { const n = parseFloat(h); if (!Number.isFinite(n)) return ''; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ''); }
+    function dayLabel(entry) {
+      if (entry?.day) return entry.day;
+      const d = entry?.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? new Date(entry.date + 'T00:00:00') : null;
+      return d ? d.toLocaleDateString(undefined, { weekday: 'short' }) : '';
+    }
+    // Monday of the current week (local). The card never hardcodes a week — it shows whatever
+    // week the demo is actually run in, matching how the timesheet control resolves dates.
+    function currentWeekMonday() {
+      const d = new Date();
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function normalize(data) {
+      const raw = Array.isArray(data?.entries) ? data.entries : Array.isArray(data) ? data : [];
+      const entries = raw.map((e) => ({
+        day: dayLabel(e),
+        date: e?.date ?? '',
+        projectName: String(e?.projectName ?? '').trim() || 'Unassigned project',
+        projectCode: e?.projectCode ?? e?.esv_code ?? null,
+        projectCategory: e?.projectCategory,
+        projectCategoryName: e?.projectCategoryName ?? '',
+        hours: Number.isFinite(parseFloat(e?.hours)) ? parseFloat(e.hours) : parseFloat(e?.duration) || 0
+      }));
+      const totalHours = data?.totalHours != null ? parseFloat(data.totalHours) : entries.reduce((s, e) => s + e.hours, 0);
+      return { entries, totalHours, weekOf: data?.weekOf ?? currentWeekMonday() };
+    }
+
+    // ── Render ──
+    function render() {
+      const root = document.getElementById('card-root');
+      if (!model || model.entries.length === 0) {
+        root.innerHTML = `<div class="card"><div class="status err" style="padding:18px 14px">Nothing to log — I couldn't read any entries from that request.</div></div>`;
+        return;
+      }
+      const rows = model.entries.map((e) => {
+        const cat = categoryFor(e);
+        return `<tr>
+          <td class="col-day">${escapeHtml(e.day)}</td>
+          <td class="col-proj"><span class="proj-accent" style="background:${cat.accent}"></span>${escapeHtml(e.projectName)}</td>
+          <td class="col-hours"><span class="hours-pill" style="background:${cat.tint};color:${cat.accent}">${fmtHours(e.hours)}h</span></td>
+        </tr>`;
+      }).join('');
+      const n = model.entries.length;
+      root.innerHTML = `
+        <div class="card">
+          <div class="card-head">
+            <svg class="spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1l1.6 3.9L13.5 6 9.6 7.6 8 11.5 6.4 7.6 2.5 6l3.9-1.1L8 1zM13 10l.7 1.8L15.5 12.5l-1.8.7L13 15l-.7-1.8L10.5 12.5l1.8-.7L13 10z"/></svg>
+            <div>
+              <div class="card-title">Log time to your timesheet</div>
+              <div class="card-sub">Here's what I understood${model.weekOf ? ' · week of ' + escapeHtml(model.weekOf) : ''}</div>
+            </div>
+          </div>
+          <table class="entries">
+            <thead><tr><th>Day</th><th>Project</th><th style="text-align:right">Hours</th></tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><td class="total-label" colspan="2">Total · ${n} ${n === 1 ? 'entry' : 'entries'}</td><td class="total-val">${fmtHours(model.totalHours)}h</td></tr></tfoot>
+          </table>
+          <div class="actions">
+            <button class="btn-ghost" id="cancel-btn">Cancel</button>
+            <button class="btn-primary" id="save-btn">Save to timesheet</button>
+          </div>
+          <div class="status hidden" id="status"></div>
+        </div>`;
+      document.getElementById('save-btn').addEventListener('click', onSave);
+      document.getElementById('cancel-btn').addEventListener('click', onCancel);
+      hasRenderedData = true;
+      renderVersionBadge();
+    }
+
+    function setStatus(msg, kind) {
+      const el = document.getElementById('status');
+      if (!el) return;
+      el.textContent = msg; el.className = 'status ' + (kind || '');
+      el.classList.toggle('hidden', !msg);
+    }
+    function setBusy(busy) {
+      const s = document.getElementById('save-btn'), c = document.getElementById('cancel-btn');
+      if (s) s.disabled = busy; if (c) c.disabled = busy;
+    }
+
+    async function onSave() {
+      setBusy(true);
+      const n = model.entries.length;
+      setStatus(`Saving ${n === 1 ? '1 entry' : n + ' entries'}…`, 'busy');
+      const args = model.entries.map(toCommitArg);
+
+      // ── Primary: Power Apps host bridge (the in-app inline panel) ──
+      // One-way postMessage; the PCF's addActionHandler creates the rows and lights up the
+      // matrix. There's no ack channel back to the widget, so we optimistically show "saved".
+      if (postHostAction(args)) { renderSaved(n); return; }
+
+      // ── Fallback: MCP server round-trip (if ever reused on a non-MDA surface, e.g. BizChat) ──
+      if (mcpApp && connected && typeof mcpApp.callServerTool === 'function') {
+        try {
+          const result = await mcpApp.callServerTool({ name: TOOL_NAME, arguments: { commit: true, entries: args } });
+          if (!result?.isError) { renderSaved(result?.structuredContent?.created ?? n); return; }
+          setStatus('Save failed: ' + (result?.content?.[0]?.text || 'the tool returned an error.'), 'err');
+        } catch (err) {
+          setStatus('Save failed: ' + (err?.message || String(err)), 'err');
+        }
+        setBusy(false);
+        return;
+      }
+
+      // ── Local preview (no host): show the success state so the visual can be reviewed. ──
+      renderSaved(n);
+    }
+
+    // Post the documented Power Apps host action. Returns true if the bridge is reachable.
+    // The confirm card runs inside the Copilot pane (a nested iframe of the model-driven app's
+    // top window). The WeeklyTimesheet PCF listens for this action on window.top, so post there.
+    // We also notify the immediate parent chain as belt-and-suspenders; the PCF's create is
+    // idempotent, so a duplicate delivery is harmless.
+    function postHostAction(entries) {
+      const msg = { eventName: 'powerapps.copilot.chat.action', action: HOST_ACTION, actionData: { entries } };
+      let delivered = false;
+      const targets = [];
+      try { if (window.top && window.top !== window) targets.push(window.top); } catch (e) { /* cross-origin top ref still postable */ }
+      try { if (window.parent && window.parent !== window) targets.push(window.parent); } catch (e) {}
+      try { if (window.parent && window.parent.parent && window.parent.parent !== window.parent) targets.push(window.parent.parent); } catch (e) {}
+      for (const t of targets) {
+        try { t.postMessage(msg, '*'); delivered = true; } catch (err) { /* try the next target */ }
+      }
+      if (!delivered) console.warn('[ESV confirm-card] host bridge unavailable');
+      return delivered;
+    }
+    function toCommitArg(e) {
+      return { day: e.day, date: e.date, hours: e.hours, projectName: e.projectName, projectCode: e.projectCode };
+    }
+
+    function renderSaved(count) {
+      document.getElementById('card-root').innerHTML = `
+        <div class="card">
+          <div class="saved-state">
+            <div class="check">✓</div>
+            <div class="msg">${count === 1 ? '1 entry' : count + ' entries'} saved as draft</div>
+            <div class="sub">Review the highlighted rows in your timesheet, then Submit the week.</div>
+          </div>
+        </div>`;
+      renderVersionBadge();
+    }
+    function onCancel() {
+      document.getElementById('card-root').innerHTML = `<div class="card"><div class="status" style="padding:16px 14px;color:var(--colorNeutralForeground2,#616161)">Cancelled — nothing was logged.</div></div>`;
+      renderVersionBadge();
+    }
+
+    function renderVersionBadge() {
+      let el = document.getElementById('ver-badge');
+      if (!el) { el = document.createElement('div'); el.id = 'ver-badge'; el.className = 'ver-badge'; document.body.appendChild(el); }
+      el.textContent = 'confirm-card ' + WIDGET_VERSION;
+    }
+
+    // ── Local-preview sample (NEVER used inside the host; only when connect() finds no host) ──
+    // Grounded in the real schema: "Contoso migration" → Standard (billable) category.
+    const SAMPLE_DATA = {
+      intent: 'log_time',
+      weekOf: '2026-06-15',
+      totalHours: 12,
+      entries: [
+        { day: 'Mon', date: '2026-06-15', projectName: 'Contoso migration', projectCode: 'CTSO-ERP-DATA', projectCategory: 100000000, projectCategoryName: 'Standard', hours: 4 },
+        { day: 'Tue', date: '2026-06-16', projectName: 'Contoso migration', projectCode: 'CTSO-ERP-DATA', projectCategory: 100000000, projectCategoryName: 'Standard', hours: 4 },
+        { day: 'Wed', date: '2026-06-17', projectName: 'Contoso migration', projectCode: 'CTSO-ERP-DATA', projectCategory: 100000000, projectCategoryName: 'Standard', hours: 4 }
+      ]
+    };
+    function loadData(data) { model = normalize(data); render(); }
+
+    // The host can deliver the tool's JSON in several shapes. Power Apps custom tools usually
+    // return it as a JSON string inside content[].text; the MCP spec also allows structuredContent.
+    // Pull the first recognizable timesheet object from any of these so the card always binds.
+    function looksLikePayload(o) {
+      if (!o || typeof o !== 'object') return null;
+      if (Array.isArray(o)) return o.length ? o : null;
+      if (Array.isArray(o.entries)) return o;
+      if (o.intent === 'log_time') return o;
+      return null;
+    }
+    function extractData(result) {
+      if (!result) return null;
+      // direct object shapes
+      const direct = looksLikePayload(result.structuredContent) || looksLikePayload(result.output)
+        || looksLikePayload(result.data) || looksLikePayload(result.result) || looksLikePayload(result);
+      if (direct) return direct;
+      // content parts: [{ type:'text', text:'<json>' }] or [{ json:{...} }]
+      const parts = result.content || result.toolResult?.content || result.structuredContent?.content;
+      if (Array.isArray(parts)) {
+        for (const p of parts) {
+          if (p && p.json) { const o = looksLikePayload(p.json); if (o) return o; }
+          const t = p && (p.text ?? (typeof p === 'string' ? p : null));
+          if (t) { try { const j = JSON.parse(t); const o = looksLikePayload(j); if (o) return o; } catch (e) { /* not json */ } }
+        }
+      }
+      return null;
+    }
+    function safeStr(o) { try { return JSON.stringify(o); } catch (e) { return String(o); } }
+    let lastResult = null;
+    function tryRender(result, source) {
+      lastResult = result;
+      console.log('[ESV confirm-card] result via ' + source + ': ' + safeStr(result).slice(0, 600));
+      const data = extractData(result);
+      if (data) { loadData(data); return true; }
+      console.warn('[ESV confirm-card] no recognizable entries in result via ' + source);
+      return false;
+    }
+    // On-card self-diagnosis: if we connect but never receive usable entries, show the raw shape
+    // we did get so it's visible in the demo surface (no console access needed to debug).
+    function renderDiag() {
+      const root = document.getElementById('card-root');
+      if (!root) return;
+      root.innerHTML = `<div class="card"><div class="status err" style="padding:14px;font-size:11px;line-height:1.4">`
+        + `confirm-card ${WIDGET_VERSION}: connected but no entries arrived.<br>last result: `
+        + escapeHtml(lastResult ? safeStr(lastResult).slice(0, 400) : '(none)') + `</div></div>`;
+      renderVersionBadge();
+    }
+
+    // ── Bootstrap ──
+    console.log('[ESV confirm-card] booting', WIDGET_VERSION);
+    renderVersionBadge();
+    setTimeout(() => { if (!connected && !hasRenderedData) loadData(SAMPLE_DATA); }, 1500);
+
+    try {
+      const app = new App({ name: 'time-tracker-confirm', version: '1.0.0' });
+      app.ontoolresult = (result) => { tryRender(result, 'ontoolresult'); };
+      app.onhostcontextchanged = (ctx) => { if (ctx?.theme) applyTheme(ctx.theme); };
+      app.onteardown = () => ({});
+      mcpApp = app;
+      await app.connect();
+      connected = true;
+      const ctx = app.getHostContext();
+      if (ctx?.theme) applyTheme(ctx.theme);
+      // Defensive: some hosts attach the triggering tool result to the initial context.
+      if (!hasRenderedData) {
+        tryRender(ctx?.toolResult || ctx?.result || ctx, 'hostContext');
+      }
+      // If still nothing usable shortly after connecting, surface the raw shape on the card.
+      setTimeout(() => { if (connected && !hasRenderedData) renderDiag(); }, 2500);
+    } catch (err) {
+      console.error('[ESV confirm-card] connect failed', err);
+      if (!hasRenderedData) loadData(SAMPLE_DATA);
+    }
+  </script>
+</body>
+</html>

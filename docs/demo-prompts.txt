@@ -1,0 +1,4 @@
+Log 2 hours of Contoso migration on Mon, Tue, and 3 on Wed.
+Create a new project from this email.
+Show all my projects that are at risk of going over budget.
+Reconcile my meetings with my timesheet.

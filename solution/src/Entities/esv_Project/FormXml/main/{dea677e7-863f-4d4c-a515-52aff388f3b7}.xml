@@ -1,0 +1,275 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{dea677e7-863f-4d4c-a515-52aff388f3b7}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <header id="{0f1c5a10-1001-4a01-9a01-000000000001}" columns="111" labelwidth="115" celllabelalignment="Left" celllabelposition="Top">
+        <rows>
+          <row>
+            <cell id="{0f1c5a10-1001-4a01-9a01-000000000002}">
+              <labels>
+                <label description="Status" languagecode="1033" />
+              </labels>
+              <control id="header_esv_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_status" disabled="false" />
+            </cell>
+            <cell id="{0f1c5a10-1001-4a01-9a01-000000000003}">
+              <labels>
+                <label description="% Consumed" languagecode="1033" />
+              </labels>
+              <control id="header_esv_percentconsumed" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_percentconsumed" disabled="true" />
+            </cell>
+            <cell id="{0f1c5a10-1001-4a01-9a01-000000000004}">
+              <labels>
+                <label description="Project Lead" languagecode="1033" />
+              </labels>
+              <control id="header_esv_lead" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_lead" disabled="false" />
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <tabs>
+        <tab verticallayout="true" id="{0f1c5a10-2001-4a01-9a01-000000000001}" IsUserDefined="1" name="tab_summary" expanded="true">
+          <labels>
+            <label description="Summary" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="62%">
+              <sections>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3001-4a01-9a01-000000000001}" columns="2" labelwidth="120" name="sec_details" celllabelalignment="Left" celllabelposition="Left">
+                  <labels>
+                    <label description="Project Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000001}" colspan="2">
+                        <labels>
+                          <label description="Project Name" languagecode="1033" />
+                        </labels>
+                        <control id="esv_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000002}">
+                        <labels>
+                          <label description="Code" languagecode="1033" />
+                        </labels>
+                        <control id="esv_code" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_code" />
+                      </cell>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000003}">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="esv_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_status" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000004}">
+                        <labels>
+                          <label description="Client" languagecode="1033" />
+                        </labels>
+                        <control id="esv_client" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_client" />
+                      </cell>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000005}">
+                        <labels>
+                          <label description="Project Lead" languagecode="1033" />
+                        </labels>
+                        <control id="esv_lead" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_lead" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000006}" colspan="2">
+                        <labels>
+                          <label description="Parent Program" languagecode="1033" />
+                        </labels>
+                        <control id="esv_parentproject" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="esv_parentproject" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000007}">
+                        <labels>
+                          <label description="Category" languagecode="1033" />
+                        </labels>
+                        <control id="esv_category" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_category" />
+                      </cell>
+                      <cell id="{0f1c5a10-4001-4a01-9a01-000000000008}">
+                        <labels>
+                          <label description="Billable" languagecode="1033" />
+                        </labels>
+                        <control id="esv_billable" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="esv_billable" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3001-4a01-9a01-000000000002}" columns="1" name="sec_timeentries" celllabelalignment="Left" celllabelposition="Top">
+                  <labels>
+                    <label description="Time Entries" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4002-4a01-9a01-000000000001}" rowspan="8" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="Time Entries" languagecode="1033" />
+                        </labels>
+                        <control id="Subgrid_TimeEntries" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true" uniqueid="{0f1c5a10-5001-4a01-9a01-000000000001}">
+                          <parameters>
+                            <TargetEntityType>esv_timeentry</TargetEntityType>
+                            <ViewId>{CE7F2DA0-5558-44C4-8425-3CA69F3178CF}</ViewId>
+                            <ViewIds>{CE7F2DA0-5558-44C4-8425-3CA69F3178CF}</ViewIds>
+                            <RelationshipName>esv_project_timeentries</RelationshipName>
+                            <IsUserView>false</IsUserView>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>true</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId></VisualizationId>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="38%">
+              <sections>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3001-4a01-9a01-000000000003}" columns="2" labelwidth="115" name="sec_budget" celllabelalignment="Left" celllabelposition="Top">
+                  <labels>
+                    <label description="Budget" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4003-4a01-9a01-000000000001}">
+                        <labels>
+                          <label description="Budgeted Hours" languagecode="1033" />
+                        </labels>
+                        <control id="esv_budgetedhours" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_budgetedhours" />
+                      </cell>
+                      <cell id="{0f1c5a10-4003-4a01-9a01-000000000002}">
+                        <labels>
+                          <label description="Logged Hours" languagecode="1033" />
+                        </labels>
+                        <control id="esv_loggedhours" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_loggedhours" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4003-4a01-9a01-000000000003}">
+                        <labels>
+                          <label description="Remaining Hours" languagecode="1033" />
+                        </labels>
+                        <control id="esv_remaininghours" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_remaininghours" />
+                      </cell>
+                      <cell id="{0f1c5a10-4003-4a01-9a01-000000000004}">
+                        <labels>
+                          <label description="% Consumed" languagecode="1033" />
+                        </labels>
+                        <control id="esv_percentconsumed" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_percentconsumed" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0f1c5a10-4003-4a01-9a01-000000000005}" colspan="2">
+                        <labels>
+                          <label description="Bill Rate (USD/hr)" languagecode="1033" />
+                        </labels>
+                        <control id="esv_billrate" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_billrate" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3001-4a01-9a01-000000000004}" columns="2" labelwidth="115" name="sec_schedule" celllabelalignment="Left" celllabelposition="Top">
+                  <labels>
+                    <label description="Schedule" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4004-4a01-9a01-000000000001}">
+                        <labels>
+                          <label description="Start Date" languagecode="1033" />
+                        </labels>
+                        <control id="esv_startdate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="esv_startdate" />
+                      </cell>
+                      <cell id="{0f1c5a10-4004-4a01-9a01-000000000002}">
+                        <labels>
+                          <label description="Due Date" languagecode="1033" />
+                        </labels>
+                        <control id="esv_enddate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="esv_enddate" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3001-4a01-9a01-000000000005}" columns="1" name="sec_description" celllabelalignment="Left" celllabelposition="Top">
+                  <labels>
+                    <label description="Description" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4005-4a01-9a01-000000000001}" rowspan="4" showlabel="false">
+                        <labels>
+                          <label description="Description" languagecode="1033" />
+                        </labels>
+                        <control id="esv_description" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="esv_description" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{0f1c5a10-2001-4a01-9a01-000000000002}" IsUserDefined="1" name="tab_subprojects" expanded="true">
+          <labels>
+            <label description="Sub-projects" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="true" showbar="true" IsUserDefined="0" id="{0f1c5a10-3002-4a01-9a01-000000000001}" columns="1" name="sec_subprojects" celllabelalignment="Left" celllabelposition="Top">
+                  <labels>
+                    <label description="Sub-projects" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0f1c5a10-4006-4a01-9a01-000000000001}" rowspan="10" showlabel="false">
+                        <labels>
+                          <label description="Sub-projects" languagecode="1033" />
+                        </labels>
+                        <control id="Subgrid_SubProjects" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true" uniqueid="{0f1c5a10-5002-4a01-9a01-000000000001}">
+                          <parameters>
+                            <TargetEntityType>esv_project</TargetEntityType>
+                            <ViewId>{AC990AC2-44B4-48C6-9BE5-19F8BAD98BD8}</ViewId>
+                            <ViewIds>{AC990AC2-44B4-48C6-9BE5-19F8BAD98BD8}</ViewIds>
+                            <RelationshipName>esv_project_parentproject</RelationshipName>
+                            <IsUserView>false</IsUserView>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>true</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId></VisualizationId>
+                            <RecordsPerPage>10</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

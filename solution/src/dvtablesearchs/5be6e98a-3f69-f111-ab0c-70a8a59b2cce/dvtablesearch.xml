@@ -1,0 +1,11 @@
+<dvtablesearch dvtablesearchid="5be6e98a-3f69-f111-ab0c-70a8a59b2cce">
+  <appmoduleuniquename>esv_ESVTimeTracker</appmoduleuniquename>
+  <iscustomizable>1</iscustomizable>
+  <m365appmoduleid>
+    <uniquename>esv_ESVTimeTracker</uniquename>
+  </m365appmoduleid>
+  <name>M365_Primary_model_esv_ESVTimeTracker</name>
+  <searchtype>0</searchtype>
+  <statecode>1</statecode>
+  <statuscode>2</statuscode>
+</dvtablesearch>

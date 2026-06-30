@@ -1,0 +1,11 @@
+<environmentvariabledefinition schemaname="esv_M365CopilotDefaultAgent_ESVTimeTracker">
+  <defaultvalue>U_f3f8c2d4-318c-57c4-10e6-9b1185ad8ad0.declarativeAgentPowerApps</defaultvalue>
+  <displayname default="Default Agent for ESV Time Tracker">
+    <label description="Default Agent for ESV Time Tracker" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

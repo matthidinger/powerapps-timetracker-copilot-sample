@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Weekly Timesheet — responsive harness</title>
+<!-- Local dev harness for week-view-widget.html. NOT a deliverable; do not publish / do not commit.
+     Renders the widget at real Copilot-panel widths (light + dark) so we can tune responsiveness
+     before the manual maker paste. Served same-origin so the buttons can drive the iframes. -->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, sans-serif; color: #1b1b1f;
+    background: #f3f4f8; padding: 16px 20px 64px;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #5a5a66; margin: 0 0 14px; }
+  .bar {
+    position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; padding: 10px 0; margin-bottom: 8px; background: #f3f4f8cc; backdrop-filter: blur(6px);
+  }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid #c7c7d1; background: #fff; color: #1b1b1f; border-radius: 6px; padding: 6px 12px;
+  }
+  button.primary { background: #0f6cbd; border-color: #0f6cbd; color: #fff; }
+  button:hover { filter: brightness(0.97); }
+  .hint { font-size: 12px; color: #6b6b76; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .frame { display: flex; flex-direction: column; gap: 6px; }
+  .frame .cap { font-size: 12px; font-weight: 600; color: #44444e; display: flex; justify-content: space-between; }
+  .frame .cap .mode { font-weight: 400; color: #8a8a94; }
+  .frame .shell {
+    border: 1px solid #d3d3dc; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,.06);
+    background: #fff; resize: horizontal;
+  }
+  .frame.dark .shell { background: #1f1f1f; border-color: #3a3a3a; }
+  .frame.dark .cap { color: #cfcfd6; }
+  iframe { display: block; width: 100%; height: 660px; border: 0; }
+  .section-label { width: 100%; font-size: 13px; font-weight: 700; color: #33333b; margin: 10px 0 2px; }
+</style>
+</head>
+<body>
+  <h1>Weekly Timesheet — responsive harness <span class="hint">(v21)</span></h1>
+  <p class="sub">Each frame is the widget at a fixed Copilot-panel width. Cards mode &lt; 600px container · matrix mode &ge; 600px. Drag a frame's right edge to resize live.</p>
+  <div class="bar">
+    <button class="primary" id="reconcile">Reconcile all (baked) ✨</button>
+    <button class="primary" id="simulate">Simulate single-turn ✨</button>
+    <button id="discard">Discard staged</button>
+    <button id="reset">Reset all</button>
+    <span class="hint" id="status">widgets load ~1.5s after reset (offline sample data)</span>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+
+<script>
+  // width, theme, expected-mode hint
+  const FRAMES = [
+    { w: 320, t: 'light', note: 'narrowest panel' },
+    { w: 360, t: 'light' },
+    { w: 400, t: 'light', note: 'typical Copilot panel' },
+    { w: 480, t: 'light' },
+    { w: 560, t: 'light' },
+    { w: 680, t: 'light', note: 'maker preview (wide)' },
+    { w: 320, t: 'dark', note: 'narrowest panel' },
+    { w: 400, t: 'dark', note: 'typical Copilot panel' },
+    { w: 680, t: 'dark', note: 'maker preview (wide)' },
+  ];
+  const SRC = 'week-view-widget.html';
+  const gallery = document.getElementById('gallery');
+
+  function modeFor(w) { return (w - 24) >= 640 ? 'matrix' : 'cards'; }
+
+  function build() {
+    gallery.innerHTML = '';
+    let lastTheme = null;
+    for (const f of FRAMES) {
+      if (f.t !== lastTheme) {
+        const lab = document.createElement('div');
+        lab.className = 'section-label';
+        lab.textContent = f.t === 'dark' ? 'Dark theme' : 'Light theme';
+        gallery.appendChild(lab);
+        lastTheme = f.t;
+      }
+      const frame = document.createElement('div');
+      frame.className = 'frame' + (f.t === 'dark' ? ' dark' : '');
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.innerHTML = `<span>${f.w}px${f.note ? ' · ' + f.note : ''}</span><span class="mode">${modeFor(f.w)}</span>`;
+      const shell = document.createElement('div');
+      shell.className = 'shell';
+      shell.style.width = f.w + 'px';
+      const iframe = document.createElement('iframe');
+      iframe.src = SRC + '?theme=' + f.t + '&harness=1&cb=' + Date.now();
+      iframe.dataset.frame = '1';
+      shell.appendChild(iframe);
+      frame.appendChild(cap);
+      frame.appendChild(shell);
+      gallery.appendChild(frame);
+    }
+  }
+
+  function eachWidget(fn) {
+    let ok = 0, miss = 0;
+    document.querySelectorAll('iframe[data-frame]').forEach(f => {
+      try { const doc = f.contentDocument; if (doc) { fn(doc); ok++; } else miss++; }
+      catch (e) { miss++; }
+    });
+    return { ok, miss };
+  }
+
+  function click(id) {
+    const r = eachWidget(doc => { const b = doc.getElementById(id); if (b) b.click(); });
+    document.getElementById('status').textContent =
+      (id === 'wt-reconcile-btn' ? 'Reconciled ' : 'Acted on ') + r.ok + ' widget(s)' + (r.miss ? ' (' + r.miss + ' not ready)' : '');
+  }
+
+  document.getElementById('reconcile').onclick = () => click('wt-reconcile-btn');
+  document.getElementById('discard').onclick = () => click('wt-discard');
+  document.getElementById('reset').onclick = () => { build(); document.getElementById('status').textContent = 'reset — reloading…'; };
+
+  // Simulate the live Option-A single-turn: a proposedEntries-only reconcile render that self-fetches
+  // the current timesheet baseline (mocked) and animates the proposals onto it.
+  function simulate() {
+    let ok = 0, miss = 0;
+    document.querySelectorAll('iframe[data-frame]').forEach(f => {
+      try {
+        const w = f.contentWindow;
+        if (w && w.__wt) { w.__wt.simulateTurn(w.__wt.SAMPLE_DATA, w.__wt.SAMPLE_PROPOSED); ok++; } else miss++;
+      } catch (e) { miss++; }
+    });
+    document.getElementById('status').textContent =
+      'Simulated single-turn on ' + ok + ' widget(s)' + (miss ? ' (' + miss + ' not ready)' : '');
+  }
+  document.getElementById('simulate').onclick = simulate;
+
+  build();
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Secrets / auth — never commit
+.secrets/
+*.refresh
+.env
+.env.*
+!.env.example
+
+# Node / PCF build output
+node_modules/
+obj/
+bin/
+out/
+generated/
+*.tsbuildinfo
+
+# Power Platform / pac
+.pac/
+*.pcfproj.user
+solution/*.zip
+
+# Tooling
+.playwright-cli/
+.vscode/
+.impeccable/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated calendar files
+scripts/*.ics
+
+.recovery/

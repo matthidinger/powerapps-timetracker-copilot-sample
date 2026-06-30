@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "filterParams": {
+      "type": "object",
+      "properties": {
+        "dateFrom": { "type": "string" },
+        "dateTo": { "type": "string" }
+      }
+    },
+    "timeEntries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "timeentryid": { "type": "string" },
+          "projectid": { "type": "string" },
+          "projectName": { "type": "string" },
+          "projectCategory": { "type": "number" },
+          "projectCategoryName": { "type": "string" },
+          "description": { "type": "string" },
+          "date": { "type": "string" },
+          "duration": { "type": "number" }
+        }
+      }
+    }
+  }
+}

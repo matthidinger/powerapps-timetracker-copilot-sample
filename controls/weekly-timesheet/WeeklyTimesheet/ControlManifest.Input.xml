@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ESV" constructor="WeeklyTimesheet" version="1.0.3" display-name-key="Weekly Timesheet" description-key="Weekly time-entry matrix with a Copilot round-trip (Agent Mode step)." control-type="standard" >
+    <!--external-service-usage node declares whether this 3rd party PCF control is using external service or not, if yes, this control will be considered as premium and please also add the external domain it is using.
+    If it is not using any external service, please set the enabled="false" and DO NOT add any domain below. The "enabled" will be false by default.
+    Example1:
+      <external-service-usage enabled="true">
+        <domain>www.Microsoft.com</domain>
+      </external-service-usage>
+    Example2:
+      <external-service-usage enabled="false">
+      </external-service-usage>
+    -->
+    <external-service-usage enabled="false">
+      <!--UNCOMMENT TO ADD EXTERNAL DOMAINS
+      <domain></domain>
+      <domain></domain>
+      -->
+    </external-service-usage>
+    <!-- Host anchor. The control ignores this value; it exists so the component can bind to a field on a form. On a custom page bind to any text column. -->
+    <property name="anchorField" display-name-key="Anchor Field" description-key="Any text column to host the control on a form (value is ignored)." of-type="SingleLine.Text" usage="bound" required="true" />
+    <!-- Demo prompt sent to M365 Copilot for the Agent Mode step. -->
+    <property name="copilotPrompt" display-name-key="Copilot Prompt" description-key="Prompt sent to M365 Copilot when the user clicks the Log time with Copilot button." of-type="SingleLine.Text" usage="input" required="false" />
+    <!-- Optional M365 Copilot agent id (gptId) to target. Leave blank for the default experience. -->
+    <property name="agentId" display-name-key="Copilot Agent Id" description-key="Optional gptId of the M365 Copilot agent to target." of-type="SingleLine.Text" usage="input" required="false" />
+    <!-- Week to display, relative to the current week. 0 = this week, -1 = last week. -->
+    <property name="weekOffset" display-name-key="Week Offset" description-key="Week to show relative to today (0 = this week)." of-type="Whole.None" usage="input" required="false" />
+    <!-- Show the deterministic WebAPI create button (plumbing harness). Hide before the demo. -->
+    <property name="showTestButton" display-name-key="Show Test Button" description-key="Show the deterministic WebAPI create button used to prove the data round-trip." of-type="TwoOptions" usage="input" required="false" />
+    <resources>
+      <code path="index.ts" order="1"/>
+      <css path="css/WeeklyTimesheet.css" order="1" />
+    </resources>
+    <feature-usage>
+      <uses-feature name="WebAPI" required="true" />
+      <uses-feature name="Utility" required="true" />
+    </feature-usage>
+  </control>
+</manifest>

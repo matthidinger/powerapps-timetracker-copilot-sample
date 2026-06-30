@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b4307237-5952-49b6-89f0-819489ea57ac}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="general" verticallayout="true" id="{143527df-d7d9-4e0b-bbfc-c998348dd807}" IsUserDefined="0">
+          <labels>
+            <label description="" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="25%">
+              <sections>
+                <section name="ColorStrip" showlabel="false" showbar="false" columns="1" IsUserDefined="0" id="{f7941227-0847-4346-b628-7172671d2083}">
+                  <labels>
+                    <label description="ColorStrip" languagecode="1033" />
+                  </labels>
+                </section>
+              </sections>
+            </column>
+            <column width="75%">
+              <sections>
+                <section name="CardHeader" showlabel="false" showbar="false" columns="111" id="{d7d46127-1da0-40fd-b1a4-bc7740f0e7e8}" IsUserDefined="0">
+                  <labels>
+                    <label description="Header" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0cc51f23-e58d-43cb-9f8c-c4b57f9ccc1d}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status Reason" languagecode="1033" />
+                        </labels>
+                        <control id="statuscode" classid="{5D68B988-0661-4db2-BC3E-17598AD3BE6C}" datafieldname="statuscode" disabled="false" />
+                      </cell>
+                      <cell id="{f15e0c9e-6c8e-4320-9912-e4428e3f1d50}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{579afef3-4161-4a24-8228-b6a92de86580}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="CardDetails" showlabel="false" showbar="false" columns="1" id="{8f3cc506-876e-4ee7-9fe1-910477a685ec}" IsUserDefined="0">
+                  <labels>
+                    <label description="Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{507dc99c-6c86-4f10-bffc-c492f22c9eab}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Title" languagecode="1033" />
+                        </labels>
+                        <control id="esv_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_name" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{507dc99c-6c86-4f10-bffc-c492f22c9ea1}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Project" languagecode="1033" />
+                        </labels>
+                        <control id="esv_project" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="esv_project" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{507dc99c-6c86-4f10-bffc-c492f22c9ea2}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Date" languagecode="1033" />
+                        </labels>
+                        <control id="esv_date" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="esv_date" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{507dc99c-6c86-4f10-bffc-c492f22c9ea3}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Duration (hours)" languagecode="1033" />
+                        </labels>
+                        <control id="esv_duration" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_duration" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{507dc99c-6c86-4f10-bffc-c492f22c9ea4}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="esv_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_status" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="CardFooter" showlabel="false" columns="1111" showbar="false" id="{fb30eb61-3619-4e7e-92b7-83f03c4a083f}" IsUserDefined="0">
+                  <labels>
+                    <label description="Footer" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{05d17f8a-f6ec-4f47-888b-c474eaaab913}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" disabled="false" />
+                      </cell>
+                      <cell id="{d8c698f2-8d12-4f5a-ab29-5eb12a92f79c}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Created On" languagecode="1033" />
+                        </labels>
+                        <control id="createdon" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="createdon" disabled="false" />
+                      </cell>
+                      <cell id="{a91e9037-25e2-4d3b-8c08-9acc74306d77}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{aea85910-64f7-4072-835b-6eaa0dfe96ae}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A card form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

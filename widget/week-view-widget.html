@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Timesheet</title>
+  <!--
+    Time-tracker reconcile · Custom MCP App widget.
+
+    PIXEL-TWIN of the in-app PCF Weekly Timesheet control. Built to the shared contract:
+    DESIGN-SPEC.md. Same tokens, same grid,
+    same data shape — so the calendar widget reads as the same control the user works in.
+
+    HERO: calendar auto-fill. On "Reconcile my time for this week from my calendar", the host
+    delivers the week's calendar events (or pre-mapped proposals) and the matrix fills each day
+    up through today, each meeting mapped to the right client project.
+
+    Self-contained: paste into the Power Apps custom-tool "Custom UI" box.
+    Local debug: open in a browser — falls back to SAMPLE_DATA, the small pre-entered baseline
+    (Proposals / Widget R&D, ~1h each, Mon..today) so the "before" state is a true pixel-twin of
+    the in-app control after "Populate demo data". Clicking Reconcile renders SAMPLE_PROPOSED (the
+    calendar meetings aggregated one-per-project/day, Mon..today) on top so the auto-fill is visible
+    without an MCP host. SAMPLE_PROPOSED mirrors the in-app grid's CALENDAR_RECONCILE and the
+    Outlook setup flow's 20 events verbatim (single source of truth).
+
+    Tool output contract consumed by this widget (mirrors show_weekly_timesheet):
+      structuredContent = {
+        filterParams: { dateFrom, dateTo },               // "YYYY-MM-DD" Mon..Sun
+        timeEntries:  [{ timeentryid, projectid, projectName, projectCategory (number),
+                         projectCategoryName, projectPath?, description, date, duration }],
+        // optional — reconcile flow (DESIGN-SPEC §1.1; proposedEntries is the LOCKED contract):
+        // The agent/DA OWNS event→project mapping and returns proposedEntries[] pre-mapped; the
+        // widget renders them as-is and never keyword-maps while an agent is wired (no double-map).
+        // Emitted by the esv_esvtimetracker_reconcile_from_calendar tool → { filterParams, proposedEntries[] }.
+        proposedEntries: [{                  // server-side mapped; one item per (project, day), pre-summed
+          projectid,                         // REQUIRED — real esv_Project GUID, so the row-merge is exact
+          projectName, projectCategory,      // projectCategory = optionset int
+          projectCategoryName, projectPath?, // projectPath optional (top-level ancestor)
+          date,                              // "yyyy-MM-dd"
+          duration,                          // decimal hours
+          timeentryid: '',                   // empty until committed (draft)
+          source: 'calendar',                // provenance
+          sourceEventId, sourceSubject       // optional — Graph event id (idempotency) + subject (tooltip)
+        }],
+        calendarEvents:  [{ id, subject, start, end, categories?, projectHint? }]  // FALLBACK only — client
+                                             // keyword-maps these for offline/dev render when no agent is wired
+      }
+  -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    :root {
+      /* DESIGN-SPEC §2 — neutrals & surface (light). applyTheme() overrides for dark. */
+      --surface: #ffffff;
+      --surface-alt: #faf9f8;
+      --surface-zebra: #fbfbfa;
+      --border-subtle: #edebe9;
+      --border-default: #e1dfdd;
+      --text-primary: #242424;
+      --text-secondary: #616161;
+      --text-tertiary: #8a8886;
+      --row-hover: #f3f2f1;
+      /* accents */
+      --today-tint: #eff6fc;
+      --today-rule: #0f6cbd;
+      --yesterday-rule: #f7630c;
+      --staged-ink: #0f6cbd;
+      --staged-fill: rgba(15,108,189,.07);
+      --copilot-grad: linear-gradient(90deg, #f3f9ff, #faf5ff);
+      --copilot-primary: #0f6cbd;
+      --copilot-primary-hover: #115ea3;
+      --cap-full: #107c10;
+      --cap-over: #b86a00;
+      --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+    }
+    body {
+      margin: 0; padding: 12px;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 13px; line-height: 1.4;
+      background: transparent; color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* The widget responds to its OWN rendered width (the Copilot panel column),
+       not the viewport — so it adapts in the narrow side panel and in a wide maker preview alike. */
+    #widget-root { container-type: inline-size; container-name: wt; }
+
+    .wt-card {
+      background: var(--surface); border: 1px solid var(--border-default);
+      border-radius: 8px; box-shadow: var(--shadow); padding: 16px;
+    }
+    @container wt (max-width: 360px) { .wt-card { padding: 12px; } }
+
+    /* header */
+    .wt-cardhead { margin-bottom: 12px; }
+    .wt-headrow {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px 12px; flex-wrap: wrap;
+    }
+    .wt-title { font-size: 16px; font-weight: 600; flex: 0 0 auto; }
+    .wt-nav { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .wt-nav-group {
+      display: flex; align-items: center; gap: 2px;
+      border: 1px solid var(--border-default); border-radius: 6px;
+      background: var(--surface); padding: 1px;
+    }
+    .wt-week-label {
+      min-width: 104px; text-align: center; font-size: 12px; font-weight: 600;
+      color: var(--text-secondary); font-variant-numeric: tabular-nums; padding: 0 2px;
+    }
+    .wt-nav-btn {
+      border: 1px solid var(--border-default); background: var(--surface);
+      color: var(--text-primary); border-radius: 4px; padding: 4px 10px;
+      cursor: pointer; font-size: 13px; line-height: 1.2; font-family: inherit;
+    }
+    .wt-nav-btn:hover { background: var(--row-hover); }
+    .wt-nav-arrow {
+      border: none; background: transparent; border-radius: 5px;
+      padding: 3px 9px; font-size: 15px; line-height: 1; color: var(--text-secondary);
+    }
+    .wt-nav-arrow:hover { background: var(--row-hover); color: var(--text-primary); }
+
+    /* summary stat strip */
+    .wt-stats { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+    .wt-stat { display: inline-flex; align-items: baseline; gap: 5px; }
+    .wt-stat-val { font-size: 15px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .wt-stat-val.wt-stat-billable { color: var(--cap-full); }
+    .wt-stat-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--text-tertiary); }
+    .wt-stat-sep { align-self: center; width: 3px; height: 3px; border-radius: 50%; background: var(--text-tertiary); opacity: .55; }
+
+    .wt-btn {
+      border-radius: 4px; padding: 6px 14px; cursor: pointer; font-size: 13px;
+      font-weight: 600; border: 1px solid transparent; font-family: inherit;
+    }
+    .wt-btn:disabled { opacity: 0.6; cursor: default; }
+    .wt-btn-primary { background: var(--copilot-primary); color: #fff; }
+    .wt-btn-primary:hover:not(:disabled) { background: var(--copilot-primary-hover); }
+    .wt-btn-ghost { background: var(--surface); color: var(--text-primary); border-color: var(--border-default); font-weight: 400; }
+    .wt-btn-ghost:hover:not(:disabled) { background: var(--row-hover); }
+
+    /* reconcile bar — occupies the PCF prompt-bar slot (copilot-grad); on the twin the calendar
+       context auto-fills instead of prompting (DESIGN-SPEC §5 sanctioned divergence). */
+    .wt-reconcile {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px; margin: 12px 0;
+      border: 1px solid var(--border-default); border-radius: 8px;
+      background: var(--copilot-grad); box-shadow: 0 1px 2px rgba(0,0,0,.05);
+    }
+    .wt-reconcile-head { display: flex; align-items: flex-start; gap: 9px; flex: 1 1 auto; min-width: 0; }
+    .wt-spark { font-size: 16px; line-height: 1.2; flex: 0 0 auto; }
+    .wt-reconcile-text { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--text-primary); }
+    .wt-reconcile-text b { font-weight: 600; }
+    .wt-reconcile-text .wt-sub { display: block; color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+    .wt-reconcile-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+    /* ===== responsive: narrow Copilot-panel column ===== */
+    @container wt (max-width: 439px) {
+      .wt-nav { flex: 1 1 100%; justify-content: space-between; margin-top: 2px; }
+      .wt-reconcile { flex-direction: column; align-items: stretch; gap: 10px; }
+      .wt-reconcile-actions { width: 100%; }
+      .wt-reconcile-actions .wt-btn { flex: 1 1 0; }
+    }
+
+    .wt-status { font-size: 12px; color: var(--text-secondary); min-height: 16px; margin-bottom: 8px; }
+    .wt-status-ok { color: var(--cap-full); }
+    .wt-status-err { color: #b10e1c; }
+    .wt-status-busy { font-style: italic; }
+
+    /* grid */
+    .wt-matrix-wrap { display: none; }
+    .wt-cards-wrap { display: block; }
+    /* Only swap to the full 7-day matrix once the column is wide enough to show it without
+       clipping (maker preview / expanded pane). Below that, the card list is the layout. */
+    @container wt (min-width: 640px) {
+      .wt-matrix-wrap { display: block; }
+      .wt-cards-wrap { display: none; }
+    }
+    .wt-scroll { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 6px; }
+    .wt-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 580px; }
+    .wt-table th, .wt-table td {
+      border-bottom: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle);
+      padding: 8px 7px; text-align: center; white-space: nowrap; height: 40px;
+    }
+    .wt-table th:last-child, .wt-table td:last-child { border-right: none; }
+    .wt-table tbody tr:last-child td { border-bottom: 1px solid var(--border-subtle); }
+
+    .wt-table thead th {
+      background: var(--surface-alt); height: 36px;
+      font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em;
+      color: var(--text-secondary);
+      position: sticky; top: 0; z-index: 2;
+    }
+    .wt-dom { display: block; font-size: 11px; font-weight: 400; text-transform: none;
+      letter-spacing: 0; color: var(--text-tertiary); margin-top: 1px; }
+
+    /* sticky Project column (left) + Total column (right) */
+    .wt-col-project, .wt-cell-project {
+      text-align: left; min-width: 184px; position: sticky; left: 0; z-index: 1;
+      border-left: 3px solid transparent; background: var(--surface);
+    }
+    .wt-col-project { z-index: 3; background: var(--surface-alt); }
+    .wt-col-total, .wt-cell-total {
+      min-width: 60px; position: sticky; right: 0;
+      background: var(--surface-alt); font-weight: 700;
+      font-variant-numeric: tabular-nums; z-index: 1;
+    }
+    .wt-col-total { z-index: 3; }
+    .wt-col-day { min-width: 48px; }
+
+    .wt-table tbody tr:nth-child(even) td { background: var(--surface-zebra); }
+    .wt-table tbody tr:nth-child(even) .wt-cell-project { background: var(--surface-zebra); }
+    .wt-table tbody tr:hover td { background: var(--row-hover); }
+    .wt-table tbody tr:hover .wt-cell-project { background: var(--row-hover); }
+
+    .wt-weekend { background: var(--surface-alt) !important; }
+    .wt-weekend.wt-cell-day { color: var(--text-tertiary); }
+    .wt-today { background: var(--today-tint) !important; }
+    thead th.wt-today { box-shadow: inset 0 -2px 0 var(--today-rule); }
+    .wt-yesterday { box-shadow: inset 0 -3px 0 var(--yesterday-rule); }
+
+    /* project cell anatomy */
+    .wt-proj-text { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+    .wt-proj-prefix { font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+    .wt-proj-leaf { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .wt-chip {
+      display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 10px;
+      font-size: 11px; font-weight: 600; line-height: 1.5;
+    }
+
+    /* day-cell pills */
+    .wt-cell-day { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .wt-cell-staged { background: var(--staged-fill); }
+    .wt-pill {
+      display: inline-block; min-width: 30px; padding: 3px 8px; border-radius: 6px;
+      font-size: 13px; font-weight: 500;
+    }
+    /* Staged (Copilot-added) — DESIGN-SPEC §6: keeps category tint, gains dashed blue ring + blue ink. */
+    .wt-pill-staged {
+      font-weight: 700; color: var(--staged-ink);
+      outline: 1.5px dashed var(--staged-ink); outline-offset: 1px;
+    }
+    .wt-prop-spark { font-size: 10px; margin-right: 1px; vertical-align: 1px; color: var(--staged-ink); }
+    @media (prefers-reduced-motion: no-preference) {
+      .wt-anim-fill { animation: wt-fill 0.42s cubic-bezier(0.2, 0, 0, 1) both; }
+      .wt-anim-staged { animation: wt-fill 0.42s cubic-bezier(0.2,0,0,1) both, wt-staged-pulse 1.6s ease-out 1; }
+      @keyframes wt-fill { from { opacity: 0; transform: translateY(-3px) scale(0.92); } to { opacity: 1; transform: none; } }
+      @keyframes wt-staged-pulse {
+        0%   { box-shadow: 0 0 0 0 rgba(15,108,189,0); }
+        15%  { box-shadow: 0 0 0 4px rgba(15,108,189,.26); }
+        30%  { box-shadow: 0 0 0 0 rgba(15,108,189,0); }
+        45%  { box-shadow: 0 0 0 4px rgba(15,108,189,.20); }
+        60%  { box-shadow: 0 0 0 0 rgba(15,108,189,0); }
+        75%  { box-shadow: 0 0 0 4px rgba(15,108,189,.14); }
+        100% { box-shadow: 0 0 0 0 rgba(15,108,189,0); }
+      }
+    }
+
+    /* ===== compact card list (narrow panel mode) ===== */
+    .wt-cards { display: flex; flex-direction: column; gap: 8px; }
+    .wt-pcard {
+      border: 1px solid var(--border-default); border-left: 3px solid var(--border-default);
+      border-radius: 8px; background: var(--surface); padding: 10px 12px;
+    }
+    .wt-pcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .wt-pcard-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 6px; min-width: 0; }
+    .wt-pcard-total {
+      flex: 0 0 auto; font-size: 18px; font-weight: 700; line-height: 1;
+      font-variant-numeric: tabular-nums; color: var(--text-primary);
+    }
+    .wt-pcard-total .wt-pcard-h { font-size: 11px; font-weight: 600; color: var(--text-tertiary); margin-left: 1px; }
+    .wt-pcard-days { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+    .wt-dcell {
+      flex: 1 1 auto; min-width: 38px; max-width: 96px; text-align: center;
+      border: 1px solid var(--border-subtle); border-radius: 6px;
+      background: var(--surface-alt); padding: 4px 2px 5px;
+    }
+    .wt-dcell-lbl {
+      display: block; font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .03em; color: var(--text-tertiary); margin-bottom: 3px;
+    }
+    .wt-dcell-val { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+    .wt-dcell-empty { background: transparent; border-style: dashed; }
+    .wt-dcell-empty .wt-dcell-val { color: var(--text-tertiary); font-weight: 400; }
+    .wt-dcell.wt-today { border-color: var(--today-rule); box-shadow: inset 0 -2px 0 var(--today-rule); }
+    .wt-dcell.wt-weekend { opacity: .9; }
+    .wt-dcell-staged {
+      border-style: dashed; border-color: var(--staged-ink); background: var(--staged-fill);
+    }
+    .wt-dcell-staged .wt-dcell-val { color: var(--staged-ink); font-weight: 700; }
+    .wt-cards-foot {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle);
+      font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; gap: 10px;
+    }
+    .wt-cards-foot b { font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    /* footer */
+    .wt-table tfoot td { font-weight: 700; font-variant-numeric: tabular-nums; background: var(--surface-alt); }
+    .wt-foot-label { text-align: left; position: sticky; left: 0; background: var(--surface-alt); z-index: 1; }
+    .wt-foot-grand { position: sticky; right: 0; background: var(--surface-alt); z-index: 1; }
+    .wt-foot-split td {
+      font-weight: 400; font-size: 11px; color: var(--text-secondary);
+      text-align: right; background: var(--surface); padding-right: 16px;
+    }
+    .wt-foot-split .wt-foot-label { background: var(--surface); }
+
+    .wt-empty { color: var(--text-tertiary); font-style: italic; padding: 22px; text-align: center; }
+
+    /* states */
+    .wt-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center; }
+    .wt-state .wt-err-msg { color: #b10e1c; font-weight: 600; }
+    .wt-state .wt-err-hint { font-size: 13px; color: var(--text-secondary); }
+    .wt-spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-default); border-top-color: var(--copilot-primary); animation: wt-spin 0.8s linear infinite; }
+    @keyframes wt-spin { to { transform: rotate(360deg); } }
+    .wt-skel-row { height: 40px; border-radius: 6px; margin: 6px 0; background: linear-gradient(90deg, #f3f2f1 25%, #edebe9 37%, #f3f2f1 63%); background-size: 400% 100%; animation: wt-shim 1.4s ease infinite; }
+    @keyframes wt-shim { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+    .wt-ver { position: fixed; bottom: 4px; right: 8px; font-size: 10px; color: var(--text-tertiary); opacity: 0.7; pointer-events: none; user-select: none; }
+  </style>
+</head>
+<body>
+  <!-- Static fallback: visible even if the module never runs. -->
+  <div id="widget-root">
+    <div class="wt-card"><div class="wt-state"><div class="wt-spinner"></div>
+      <span style="color:var(--text-secondary)">ESV Timesheet starting…</span></div></div>
+  </div>
+  <div class="wt-ver" id="wt-ver">ESV Timesheet</div>
+
+  <script type="module">
+    import { App } from 'https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps/+esm';
+    import { webLightTheme, webDarkTheme } from 'https://cdn.jsdelivr.net/npm/@fluentui/tokens/+esm';
+
+    const WIDGET_VERSION = 'v24';     // bump on every change; defeats the M365 widget cache
+    const TOOL_NAME = 'esv_esvtimetracker_show_weekly_timesheet';
+    // The widget's in-widget week-nav re-fetch calls READ_TOOL_NAME (= show_weekly_timesheet), which
+    // returns the friendly { timeEntries } shape normalizeEntry() parses. The auto-generated
+    // get_week_time_entries returns RAW esv_* rows (normalizeEntry would not parse them) — to point
+    // READ_TOOL_NAME there, first teach normalizeEntry the raw field names (DESIGN-SPEC §1.1).
+    const READ_TOOL_NAME = TOOL_NAME;
+    // Calendar-reconcile tool (tools/reconcile-tool-spec.md). SEPARATE tool from
+    // TOOL_NAME, same server prefix; returns { filterParams, proposedEntries[] } pre-mapped (DESIGN-SPEC §1.1).
+    const RECONCILE_TOOL_NAME = 'esv_esvtimetracker_reconcile_from_calendar';
+
+    // ── Live-data feature flags (maker-tunable; passed in from the tool's AIB output `flags` object) ──
+    // These are the DEFAULTS = the bulletproof baked posture (reconcile-tool-spec §S1 "Tier-1").
+    // A tool result may override any of them via structuredContent.flags (see applyFlagOverrides), so the
+    // Maker retunes behavior by editing a constant in the tool's prompt — NEVER by editing this HTML.
+    // They gate ONLY the widget's OWN callServerTool / sendMessage calls (week-nav re-fetch; live calendar
+    // reconcile) — the paths that can stall or error on stage. The MAIN timesheet still loads live Dataverse
+    // logs UNGATED via the show_weekly_timesheet tool result (app.ontoolresult).
+    let USE_LIVE_READ = false;         // true: prev/next re-queries READ_TOOL_NAME live. false: render the loaded week.
+    let USE_LIVE_RECONCILE = false;    // legacy Option B: Reconcile calls RECONCILE_TOOL_NAME directly (needs server-side calendar read). Keep false.
+
+    // ── Single-turn reconcile (Option A — sendMessage architecture; reconcile-tool-spec.md §S2) ──
+    // The LIVE path. The widget cannot reach the calendar (host exposes no calendar tool
+    // and no sampling), so the AGENT does. One chat turn ("fetch my week's
+    // events and reconcile with my timesheet") → agent reads its native calendar grounding, maps events,
+    // calls reconcile_from_calendar(proposedEntries[]) → host renders THIS widget via ontoolresult.
+    // sendMessage + updateModelContext are host-verified working in M365 Copilot.
+    let USE_LIVE_RECONCILE_BASELINE = false;  // on a reconcile render, self-fetch the current week so the
+                                              // proposals animate onto the REAL timesheet (live callServerTool).
+    let USE_SENDMSG_RECONCILE = false;        // Reconcile button → sendMessage(RECONCILE_PROMPT) instead of the
+                                              // baked SAMPLE_PROPOSED. Default OFF keeps the locked baked button.
+    let RECONCILE_PROMPT = 'Fetch my calendar events for this week and reconcile them with my current timesheet.';
+
+    // Maker-tunable flags arrive on the tool result (structuredContent.flags). Edit the constant in the
+    // tool's AIB prompt, not this file — that is the whole point of routing flags through the output.
+    function applyFlagOverrides(flags) {
+      if (!flags || typeof flags !== 'object') return;
+      if ('USE_LIVE_READ' in flags) USE_LIVE_READ = !!flags.USE_LIVE_READ;
+      if ('USE_LIVE_RECONCILE' in flags) USE_LIVE_RECONCILE = !!flags.USE_LIVE_RECONCILE;
+      if ('USE_LIVE_RECONCILE_BASELINE' in flags) USE_LIVE_RECONCILE_BASELINE = !!flags.USE_LIVE_RECONCILE_BASELINE;
+      if ('USE_SENDMSG_RECONCILE' in flags) USE_SENDMSG_RECONCILE = !!flags.USE_SENDMSG_RECONCILE;
+      if (typeof flags.RECONCILE_PROMPT === 'string' && flags.RECONCILE_PROMPT.trim()) RECONCILE_PROMPT = flags.RECONCILE_PROMPT.trim();
+    }
+    const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const TARGET_HOURS = 8;           // daily capacity (DESIGN-SPEC §4)
+    // DESIGN-SPEC §1.1 "no double-map": the agent/DA owns event→project mapping and returns
+    // proposedEntries[] pre-mapped; the widget renders them as-is. The client keyword-mapper below
+    // is a FALLBACK ONLY for offline/dev render when no agent is wired — it never runs while one is.
+    const CLIENT_MAP_FALLBACK = true;
+
+    // Category (esv_category) -> accent / 12% pill tint / billable (DESIGN-SPEC §4, commit 29943b5).
+    // Billable derives from category: Standard = billable; Invest / Internal / Absence = non-billable
+    // (matches seed data — only Standard projects carry esv_billable=true). Palette unchanged.
+    const CATEGORY = {
+      100000000: { name: 'Standard', accent: '#107C10', tint: 'rgba(16,124,16,.12)',  billable: true },
+      100000001: { name: 'Invest',   accent: '#0078D4', tint: 'rgba(0,120,212,.12)',  billable: false },
+      100000002: { name: 'Internal', accent: '#8764B8', tint: 'rgba(135,100,184,.12)', billable: false },
+      100000003: { name: 'Absence',  accent: '#A0A0A0', tint: 'rgba(160,160,160,.16)', billable: false }
+    };
+    const CATEGORY_VALUE_BY_NAME = { Standard: 100000000, Invest: 100000001, Internal: 100000002, Absence: 100000003 };
+
+    // Top-level ancestor per leaf (hierarchy prefix), grounded in data/seed-data.ps1.
+    const PROJECT_PATH = {
+      'Data migration': 'Contoso', 'Cutover & go-live': 'Contoso', 'Discovery (ERP)': 'Contoso',
+      'Hypercare': 'Contoso', 'Dashboard build': 'Contoso',
+      'Discovery (FS)': 'Fabrikam', 'Configuration': 'Fabrikam',
+      'EPPC keynote prep': 'Internal', 'Widget R&D': 'Internal', 'Proposals': 'Internal',
+      'Holiday': 'Absence'
+    };
+
+    // Deterministic calendar-event -> leaf-project mapper (fills the Wed–Fri gaps).
+    const PROJECT_KEYWORDS = [
+      { kw: ['cutover', 'go-live', 'go live', 'rehearsal', 'runbook'], name: 'Cutover & go-live', cat: 'Standard' },
+      { kw: ['data migration', 'mapping', 'etl', 'reconcil', 'migrat'], name: 'Data migration', cat: 'Standard' },
+      { kw: ['requirements', 'stakeholder', 'erp discovery', 'current-state'], name: 'Discovery (ERP)', cat: 'Standard' },
+      { kw: ['hypercare', 'incident', 'defect', 'user support'], name: 'Hypercare', cat: 'Standard' },
+      { kw: ['dashboard', 'analytics', 'kpi', 'report', 'uat'], name: 'Dashboard build', cat: 'Standard' },
+      { kw: ['field service', 'fabrikam', 'work order', 'booking', 'mobile config', 'configuration'], name: 'Configuration', cat: 'Standard' },
+      { kw: ['eppc', 'keynote', 'demo script', 'dry run'], name: 'EPPC keynote prep', cat: 'Invest' },
+      { kw: ['widget', 'mcp app', 'fluent', 'pcf'], name: 'Widget R&D', cat: 'Invest' },
+      { kw: ['proposal', 'sow', 'estimate', 'pre-sales', 'presales', 'pitch', 'pursuit'], name: 'Proposals', cat: 'Internal' },
+      { kw: ['holiday', 'pto', 'vacation', 'out of office', 'ooo', 'time off'], name: 'Holiday', cat: 'Absence' }
+    ];
+
+    const state = {
+      weekStart: startOfWeek(new Date()),
+      confirmed: [], proposed: [],
+      loading: false, rendered: false, animateProposed: false, agentConnected: false
+    };
+    let mcpApp = null;
+
+    // ===== theme =====
+    function applyTheme(theme) {
+      const dark = theme === 'dark';
+      const t = dark ? webDarkTheme : webLightTheme;
+      const r = document.documentElement, S = (k, v) => r.style.setProperty(k, v);
+      if (dark) {
+        S('--surface', t.colorNeutralBackground1 || '#1f1f1f');
+        S('--surface-alt', t.colorNeutralBackground3 || '#2b2b2b');
+        S('--surface-zebra', t.colorNeutralBackground2 || '#262626');
+        S('--border-subtle', t.colorNeutralStroke2 || '#3d3d3d');
+        S('--border-default', t.colorNeutralStroke1 || '#4a4a4a');
+        S('--text-primary', t.colorNeutralForeground1 || '#e4e4e4');
+        S('--text-secondary', t.colorNeutralForeground2 || '#c4c4c4');
+        S('--text-tertiary', t.colorNeutralForeground3 || '#9a9a9a');
+        S('--row-hover', t.colorNeutralBackground2 || '#2a2a2a');
+        S('--today-tint', 'rgba(15,108,189,0.22)');
+        S('--today-rule', '#479ef5');
+        S('--staged-ink', '#479ef5');
+        S('--staged-fill', 'rgba(71,158,245,0.12)');
+        S('--copilot-grad', 'linear-gradient(90deg,#1d2733,#261d33)');
+        S('--copilot-primary', '#479ef5');
+        S('--copilot-primary-hover', '#62abf5');
+        S('--cap-full', '#6ccb5f');
+        S('--cap-over', '#e6a23c');
+      } else {
+        for (const k of ['--surface','--surface-alt','--surface-zebra','--border-subtle','--border-default',
+          '--text-primary','--text-secondary','--text-tertiary','--row-hover','--today-tint','--today-rule',
+          '--staged-ink','--staged-fill',
+          '--copilot-grad','--copilot-primary','--copilot-primary-hover','--cap-full','--cap-over']) r.style.removeProperty(k);
+      }
+    }
+
+    // Offline/preview only: pick a theme when no MCP host is supplying one. Honors ?theme=dark|light,
+    // else follows the OS. Inert in production — once a host connects, its context theme wins.
+    function applyPreviewTheme() {
+      if (state.agentConnected) return;
+      let theme = null;
+      try { theme = new URLSearchParams(location.search).get('theme'); } catch (_) {}
+      if (theme !== 'dark' && theme !== 'light') {
+        theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      applyTheme(theme);
+    }
+
+    // ===== date helpers (Monday-start, local, tz-safe) =====
+    function dateOnly(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function startOfWeek(base) { const d = dateOnly(base); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+    function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+    function fmtISO(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+    function parseISO(s) {
+      if (s == null) return null; const tx = String(s).trim(); if (!tx) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(tx);
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const p = new Date(tx); return Number.isNaN(p.getTime()) ? null : dateOnly(p);
+    }
+    function fmtHours(n) { const h = Number(n); if (!Number.isFinite(h) || h === 0) return ''; return Number.isInteger(h) ? String(h) : h.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); }
+    function fmtMonthDay(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+    function escapeHtml(t) { const d = document.createElement('div'); d.textContent = String(t ?? ''); return d.innerHTML; }
+    function byId(id) { return document.getElementById(id); }
+
+    // ===== normalization =====
+    function catInfo(value, name) {
+      if (value != null && CATEGORY[value]) return CATEGORY[value];
+      const v = CATEGORY_VALUE_BY_NAME[String(name ?? '').trim()];
+      return CATEGORY[v] || { name: String(name ?? '').trim(), accent: '#8a8886', tint: 'rgba(138,136,134,.14)', billable: false };
+    }
+    let _seq = 0;
+    function normalizeEntry(e, source) {
+      const raw = e?.projectCategory;
+      const num = (raw === null || raw === undefined || raw === '') ? null : Number(raw);
+      const name = String(e?.projectName ?? '').trim() || '(unassigned)';
+      const src = e?.source || source || 'logged';
+      return {
+        id: String(e?.timeentryid || e?.id || e?.sourceEventId || ('tmp-' + (++_seq))),
+        projectid: e?.projectid ? String(e.projectid) : '',
+        projectName: name,
+        projectPath: String(e?.projectPath ?? PROJECT_PATH[name] ?? '').trim(),
+        categoryValue: Number.isFinite(num) ? num : null,
+        categoryName: String(e?.projectCategoryName ?? '').trim(),
+        date: e?.date ?? '',
+        duration: Number(e?.duration) || 0,
+        source: src,
+        sourceEventId: e?.sourceEventId ? String(e.sourceEventId) : '',
+        sourceSubject: String(e?.sourceSubject ?? (src === 'calendar' ? (e?.description ?? '') : '')).trim()
+      };
+    }
+
+    // ===== calendar event -> proposed entry =====
+    function eventDuration(ev) {
+      const s = ev?.start?.dateTime ?? ev?.start ?? ev?.startTime;
+      const e = ev?.end?.dateTime ?? ev?.end ?? ev?.endTime;
+      const sd = s ? new Date(s) : null, ed = e ? new Date(e) : null;
+      if (sd && ed && !Number.isNaN(sd) && !Number.isNaN(ed)) { const h = (ed - sd) / 3600000; if (h > 0 && h < 24) return Math.round(h * 4) / 4; }
+      const d = Number(ev?.durationHours); return Number.isFinite(d) && d > 0 ? d : 1;
+    }
+    function eventDateISO(ev) { const s = ev?.start?.dateTime ?? ev?.start ?? ev?.startTime ?? ev?.date; const d = s ? new Date(s) : null; return d && !Number.isNaN(d) ? fmtISO(dateOnly(d)) : ''; }
+    function mapEventToProject(ev) {
+      const subject = String(ev?.subject ?? ev?.title ?? '').toLowerCase();
+      const cats = (Array.isArray(ev?.categories) ? ev.categories : []).map(c => String(c).toLowerCase());
+      const hay = subject + ' ' + cats.join(' ');
+      let match = null;
+      if (ev?.projectHint) { const h = String(ev.projectHint).toLowerCase(); match = PROJECT_KEYWORDS.find(p => p.name.toLowerCase() === h) || PROJECT_KEYWORDS.find(p => p.kw.some(k => h.includes(k))); }
+      if (!match) match = PROJECT_KEYWORDS.find(p => p.kw.some(k => hay.includes(k)));
+      const name = match ? match.name : (ev?.projectHint || 'Unassigned project');
+      const catName = match ? match.cat : 'Standard';
+      return {
+        timeentryid: '',  // empty until committed (DESIGN-SPEC §1.1)
+        projectName: name, projectCategory: CATEGORY_VALUE_BY_NAME[catName] ?? null,
+        projectCategoryName: catName, projectPath: PROJECT_PATH[name] ?? '',
+        description: String(ev?.subject ?? ev?.title ?? 'Calendar block'),
+        date: eventDateISO(ev), duration: eventDuration(ev), source: 'calendar',
+        sourceEventId: String(ev?.id ?? ''), sourceSubject: String(ev?.subject ?? ev?.title ?? '')
+      };
+    }
+
+    // ===== load =====
+    function loadData(data) {
+      applyFlagOverrides(data?.flags);  // maker-tunable flags ride in on the tool result (structuredContent.flags)
+      const hasTE = Array.isArray(data?.timeEntries) || Array.isArray(data);
+      // Incremental reconcile result (DESIGN-SPEC §1.1): proposedEntries with NO timeEntries
+      // (the reconcile tool returns only { filterParams, proposedEntries[] }). Overlay onto the
+      // already-loaded week — do NOT reset confirmed, or the logged rows would be wiped.
+      if (!hasTE && Array.isArray(data?.proposedEntries) && data.proposedEntries.length) {
+        const f = data?.filterParams?.dateFrom;
+        if (f && parseISO(f)) state.weekStart = startOfWeek(parseISO(f));
+        // Single-turn reconcile render (Option A): reconcile_from_calendar returns ONLY
+        // proposedEntries. Rendered fresh by that tool, there is no logged baseline yet — self-fetch
+        // the current week so the proposals animate onto the REAL timesheet ("reconcile with my
+        // current timesheet"). Graceful: on any failure the proposals still animate (never blocks).
+        if (!state.confirmed.length && USE_LIVE_RECONCILE_BASELINE && mcpApp) {
+          overlayProposalsOnBaseline(state.weekStart, data.proposedEntries);
+        } else {
+          applyProposedEntries(data.proposedEntries);
+        }
+        return;
+      }
+      const tes = Array.isArray(data?.timeEntries) ? data.timeEntries : Array.isArray(data) ? data : [];
+      state.confirmed = tes.map(e => normalizeEntry(e, 'logged'));
+
+      let proposed = [];
+      if (Array.isArray(data?.proposedEntries) && data.proposedEntries.length) {
+        // Agent/DA owns the mapping — render pre-mapped entries as-is (DESIGN-SPEC §1.1).
+        proposed = data.proposedEntries.map(e => normalizeEntry(e, 'calendar'));
+      } else if (CLIENT_MAP_FALLBACK && !state.agentConnected && Array.isArray(data?.calendarEvents) && data.calendarEvents.length) {
+        // Fallback ONLY: offline/dev render with no agent wired. Never runs alongside the agent path.
+        proposed = data.calendarEvents.map(mapEventToProject).map(e => normalizeEntry(e, 'calendar'));
+      }
+
+      // Merge proposed into the same row as a logged project of the same name (row key = projectid).
+      const idByName = new Map(state.confirmed.filter(e => e.projectid).map(e => [e.projectName, e.projectid]));
+      for (const p of proposed) if (!p.projectid && idByName.has(p.projectName)) p.projectid = idByName.get(p.projectName);
+      state.proposed = proposed;
+      state.animateProposed = proposed.length > 0;
+
+      const fromISO = data?.filterParams?.dateFrom;
+      if (fromISO && parseISO(fromISO)) state.weekStart = startOfWeek(parseISO(fromISO));
+      else { const first = [...state.confirmed, ...state.proposed].map(e => parseISO(e.date)).find(Boolean); state.weekStart = first ? startOfWeek(first) : startOfWeek(new Date()); }
+      render();
+    }
+
+    // ===== aggregation: project rows x weekday columns =====
+    function rowKey(e) { return e.projectid || ('name:' + e.projectName); }
+    function buildRows() {
+      const weekKeys = Array.from({ length: 7 }, (_, i) => fmtISO(addDays(state.weekStart, i)));
+      const map = new Map();
+      function ensure(e) {
+        const k = rowKey(e);
+        let r = map.get(k);
+        if (!r) { r = { key: k, name: e.projectName, path: e.projectPath || '', categoryValue: e.categoryValue, categoryName: e.categoryName, conf: [0,0,0,0,0,0,0], prop: [0,0,0,0,0,0,0], propSubj: {}, hasProp: false }; map.set(k, r); }
+        if (r.categoryValue == null && e.categoryValue != null) r.categoryValue = e.categoryValue;
+        if (!r.categoryName && e.categoryName) r.categoryName = e.categoryName;
+        if (!r.path && e.projectPath) r.path = e.projectPath;
+        return r;
+      }
+      function place(e, arr, isProp) {
+        const idx = weekKeys.indexOf(entryISO(e)); if (idx < 0) return;
+        const r = ensure(e); r[arr][idx] += e.duration;
+        if (isProp) { r.hasProp = true; if (e.sourceSubject) r.propSubj[idx] = r.propSubj[idx] ? r.propSubj[idx] + ' · ' + e.sourceSubject : e.sourceSubject; }
+      }
+      for (const e of state.confirmed) place(e, 'conf', false);
+      for (const e of state.proposed) place(e, 'prop', true);
+      return [...map.values()].sort((a, b) => (a.path || '').localeCompare(b.path || '') || a.name.localeCompare(b.name));
+    }
+    function entryISO(e) { const d = parseISO(e.date); return d ? fmtISO(d) : ''; }
+
+    function capacityColor(total) {
+      if (total > TARGET_HOURS + 0.25) return 'var(--cap-over)';
+      if (total >= TARGET_HOURS - 0.25) return 'var(--cap-full)';
+      return 'var(--text-secondary)';
+    }
+    function setStatus(msg, kind) { const el = byId('wt-status'); if (!el) return; el.textContent = msg; el.className = 'wt-status' + (kind ? ' wt-status-' + kind : ''); }
+
+    // ===== render =====
+    function render() {
+      state.rendered = true;
+      const root = byId('widget-root');
+      const weekStart = state.weekStart, weekEnd = addDays(weekStart, 6);
+      const today = dateOnly(new Date()), yest = addDays(today, -1);
+      const rows = buildRows();
+
+      let billable = 0, nonBillable = 0;
+      for (const r of rows) {
+        const info = catInfo(r.categoryValue, r.categoryName);
+        const tot = r.conf.reduce((a, b) => a + b, 0) + r.prop.reduce((a, b) => a + b, 0);
+        if (info.billable) billable += tot; else nonBillable += tot;
+      }
+      const grand = billable + nonBillable;
+      const propTotal = rows.reduce((s, r) => s + r.prop.reduce((a, b) => a + b, 0), 0);
+
+      root.innerHTML = `
+        <div class="wt-card">
+          <div class="wt-cardhead">
+            <div class="wt-headrow">
+              <div class="wt-title">Weekly timesheet</div>
+              <div class="wt-nav">
+                <div class="wt-nav-group">
+                  <button class="wt-nav-btn wt-nav-arrow" id="wt-prev" aria-label="Previous week">&#8249;</button>
+                  <span class="wt-week-label">${escapeHtml(fmtMonthDay(weekStart))} &#8211; ${escapeHtml(fmtMonthDay(weekEnd))}</span>
+                  <button class="wt-nav-btn wt-nav-arrow" id="wt-next" aria-label="Next week">&#8250;</button>
+                </div>
+                <button class="wt-nav-btn" id="wt-today">Today</button>
+              </div>
+            </div>
+            <div class="wt-stats">
+              <span class="wt-stat"><span class="wt-stat-val wt-stat-billable">${fmtHours(billable) || '0'}h</span><span class="wt-stat-lbl">Billable</span></span>
+              <span class="wt-stat-sep"></span>
+              <span class="wt-stat"><span class="wt-stat-val">${fmtHours(grand) || '0'}h</span><span class="wt-stat-lbl">Total</span></span>
+            </div>
+          </div>
+          ${reconcileBar(propTotal)}
+          <div class="wt-status" id="wt-status"></div>
+          <div class="wt-matrix-wrap"><div class="wt-scroll">${matrixTable(rows, weekStart, today, yest, billable, nonBillable, grand)}</div></div>
+          <div class="wt-cards-wrap">${cardList(rows, weekStart, today, yest, billable, nonBillable)}</div>
+        </div>`;
+
+      if (propTotal > 0) {
+        const n = state.proposed.length;
+        setStatus(`Copilot staged ${n} entr${n === 1 ? 'y' : 'ies'} \u2014 review, then Confirm.`, '');
+      } else {
+        setStatus(`${rows.length} project${rows.length === 1 ? '' : 's'} this week.`, 'ok');
+      }
+
+      byId('wt-prev').onclick = () => shiftWeek(-1);
+      byId('wt-next').onclick = () => shiftWeek(1);
+      byId('wt-today').onclick = () => goToday();
+      const c = byId('wt-confirm'); if (c) c.onclick = confirmProposed;
+      const d = byId('wt-discard'); if (d) d.onclick = discardProposed;
+      const rc = byId('wt-reconcile-btn'); if (rc) rc.onclick = reconcileFromCalendar;
+
+      state.animateProposed = false;
+      updateVersionBadge();
+    }
+
+    function reconcileBar(propTotal) {
+      if (propTotal > 0) {
+        const events = state.proposed.length;
+        const projs = new Set(state.proposed.map(p => rowKey(p))).size;
+        return `
+          <div class="wt-reconcile">
+            <div class="wt-reconcile-head">
+              <span class="wt-spark">&#10024;</span>
+              <div class="wt-reconcile-text">
+                Reconciled <b>${events}</b> event${events === 1 ? '' : 's'} &rarr;
+                <b>${fmtHours(propTotal)} h</b> across <b>${projs}</b> project${projs === 1 ? '' : 's'}.
+                <span class="wt-sub">Review the highlighted cells, then Confirm.</span>
+              </div>
+            </div>
+            <div class="wt-reconcile-actions">
+              <button class="wt-btn wt-btn-ghost" id="wt-discard">Discard</button>
+              <button class="wt-btn wt-btn-primary" id="wt-confirm">Confirm ${events} ${events === 1 ? 'entry' : 'entries'}</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="wt-reconcile">
+          <div class="wt-reconcile-head">
+            <span class="wt-spark">&#10024;</span>
+            <div class="wt-reconcile-text">
+              Reconcile this week from your calendar.
+              <span class="wt-sub">Maps each meeting to the right client project and fills the gaps.</span>
+            </div>
+          </div>
+          <div class="wt-reconcile-actions">
+            <button class="wt-btn wt-btn-primary" id="wt-reconcile-btn">Reconcile from calendar</button>
+          </div>
+        </div>`;
+    }
+
+    function matrixTable(rows, weekStart, today, yest, billable, nonBillable, grand) {
+      const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+      const dayMeta = days.map((d, i) => {
+        const cls = [];
+        if (i >= 5) cls.push('wt-weekend');
+        if (d.getTime() === today.getTime()) cls.push('wt-today');
+        if (d.getTime() === yest.getTime()) cls.push('wt-yesterday');
+        return cls.join(' ');
+      });
+
+      let head = '<th class="wt-col-project">Project</th>';
+      days.forEach((d, i) => { head += `<th class="wt-col-day ${dayMeta[i]}">${DAY_LABELS[i]}<span class="wt-dom">${d.getDate()}</span></th>`; });
+      head += '<th class="wt-col-total">Total</th>';
+
+      const colTot = [0,0,0,0,0,0,0];
+      let body = '', animIdx = 0;
+      if (rows.length === 0) body = `<tr><td colspan="9" class="wt-empty">No time logged this week yet.</td></tr>`;
+      for (const r of rows) {
+        const info = catInfo(r.categoryValue, r.categoryName);
+        let rowTot = 0, cells = '';
+        for (let i = 0; i < 7; i++) {
+          const conf = r.conf[i], prop = r.prop[i], v = conf + prop;
+          rowTot += v; colTot[i] += v;
+          let inner = '';
+          if (v > 0) {
+            const isProp = prop > 0;
+            if (isProp) {
+              const animCls = state.animateProposed ? ' wt-anim-staged' : '';
+              const animStyle = state.animateProposed ? `;animation-delay:${(animIdx++) * 90}ms` : '';
+              const subj = (r.propSubj && r.propSubj[i]) ? ` title="${escapeHtml(r.propSubj[i])}"` : '';
+              inner = `<span class="wt-pill wt-pill-staged${animCls}"${subj} style="background:${info.tint}${animStyle}"><span class="wt-prop-spark">&#10024;</span>${fmtHours(v)}</span>`;
+            } else {
+              inner = `<span class="wt-pill" style="background:${info.tint};color:${info.accent}">${fmtHours(v)}</span>`;
+            }
+          }
+          cells += `<td class="wt-cell-day ${dayMeta[i]}${prop > 0 ? ' wt-cell-staged' : ''}">${inner}</td>`;
+        }
+        const prefix = r.path ? `<span class="wt-proj-prefix">${escapeHtml(r.path)} &rsaquo;</span>` : '';
+        const chip = `<span class="wt-chip" style="background:${info.tint};color:${info.accent}">${escapeHtml(info.name || r.categoryName)}</span>`;
+        body += `<tr>
+          <td class="wt-cell-project" style="border-left-color:${info.accent}">
+            <div class="wt-proj-text">${prefix}<span class="wt-proj-leaf">${escapeHtml(r.name)}</span></div>${chip}
+          </td>${cells}
+          <td class="wt-cell-total">${fmtHours(rowTot)}</td></tr>`;
+      }
+
+      let foot1 = '<td class="wt-foot-label">Total</td>';
+      colTot.forEach((t, i) => { foot1 += `<td class="${dayMeta[i]}" style="color:${capacityColor(t)}">${fmtHours(t)}</td>`; });
+      foot1 += `<td class="wt-foot-grand">${fmtHours(grand)}</td>`;
+
+      const foot2 = `<tr class="wt-foot-split">
+        <td class="wt-foot-label"></td>
+        <td colspan="8">Billable ${fmtHours(billable) || '0'}h &middot; Non-billable ${fmtHours(nonBillable) || '0'}h</td></tr>`;
+
+      return `<table class="wt-table">
+        <thead><tr>${head}</tr></thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr>${foot1}</tr>${foot2}</tfoot></table>`;
+    }
+
+    // Narrow-panel layout: one card per project with a Mon–Fri day strip (+ weekend if used).
+    // Same data + same staged treatment as the matrix, so the per-day fill stays visible in the
+    // Copilot side column where the full 7-column grid can't fit. Empty weekdays show a faint dot,
+    // so the gaps Reconcile fills are obvious.
+    function cardList(rows, weekStart, today, yest, billable, nonBillable) {
+      if (rows.length === 0) {
+        return `<div class="wt-cards"><div class="wt-empty">No time logged this week yet.</div></div>`;
+      }
+      const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+      const showWeekend = rows.some(r => (r.conf[5] + r.prop[5] + r.conf[6] + r.prop[6]) > 0);
+      const idxs = showWeekend ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4];
+      let animIdx = 0, cards = '';
+      for (const r of rows) {
+        const info = catInfo(r.categoryValue, r.categoryName);
+        const rowTot = r.conf.reduce((a, b) => a + b, 0) + r.prop.reduce((a, b) => a + b, 0);
+        let strip = '';
+        for (const i of idxs) {
+          const conf = r.conf[i], prop = r.prop[i], v = conf + prop;
+          const isProp = prop > 0;
+          const cls = ['wt-dcell'];
+          if (days[i].getTime() === today.getTime()) cls.push('wt-today');
+          if (i >= 5) cls.push('wt-weekend');
+          if (v <= 0) cls.push('wt-dcell-empty');
+          if (isProp) cls.push('wt-dcell-staged');
+          let animStyle = '', valInner;
+          if (v > 0) {
+            if (isProp && state.animateProposed) { cls.push('wt-anim-staged'); animStyle = ` style="animation-delay:${(animIdx++) * 90}ms"`; }
+            const spark = isProp ? '<span class="wt-prop-spark">&#10024;</span>' : '';
+            valInner = `${spark}${fmtHours(v)}`;
+          } else {
+            valInner = '&middot;';
+          }
+          const subj = (isProp && r.propSubj && r.propSubj[i]) ? ` title="${escapeHtml(r.propSubj[i])}"` : '';
+          strip += `<div class="${cls.join(' ')}"${subj}${animStyle}><span class="wt-dcell-lbl">${DAY_LABELS[i]}</span><span class="wt-dcell-val">${valInner}</span></div>`;
+        }
+        const prefix = r.path ? `<span class="wt-proj-prefix">${escapeHtml(r.path)} &rsaquo;</span>` : '';
+        const chip = `<span class="wt-chip" style="background:${info.tint};color:${info.accent}">${escapeHtml(info.name || r.categoryName)}</span>`;
+        cards += `<div class="wt-pcard" style="border-left-color:${info.accent}">
+          <div class="wt-pcard-top">
+            <div class="wt-pcard-name">${prefix}<span class="wt-proj-leaf">${escapeHtml(r.name)}</span>${chip}</div>
+            <div class="wt-pcard-total">${fmtHours(rowTot) || '0'}<span class="wt-pcard-h">h</span></div>
+          </div>
+          <div class="wt-pcard-days">${strip}</div>
+        </div>`;
+      }
+      const foot = `<div class="wt-cards-foot">
+        <span>Billable <b>${fmtHours(billable) || '0'}h</b></span>
+        <span>Non-billable <b>${fmtHours(nonBillable) || '0'}h</b></span>
+      </div>`;
+      return `<div class="wt-cards">${cards}</div>${foot}`;
+    }
+
+    // ===== nav =====
+    function shiftWeek(delta) { state.weekStart = addDays(state.weekStart, delta * 7); requestWeek(); }
+    function goToday() { state.weekStart = startOfWeek(new Date()); requestWeek(); }
+    async function requestWeek() {
+      const from = fmtISO(state.weekStart), to = fmtISO(addDays(state.weekStart, 6));
+      if (!USE_LIVE_READ || !mcpApp) { state.proposed = []; render(); return; }
+      setStatus('Loading time entries…', 'busy');
+      try {
+        const result = await mcpApp.callServerTool({ name: READ_TOOL_NAME, arguments: { dateFrom: from, dateTo: to } });
+        if (!result?.isError && result?.structuredContent) { loadData(result.structuredContent); return; }
+        setStatus('Failed to load this week.', 'err');
+      } catch (err) { console.warn('[ESV Timesheet] week load failed', err); setStatus('Could not reach the timesheet tool.', 'err'); }
+      render();
+    }
+
+    // ===== hero: reconcile from calendar =====
+    // Apply pre-mapped/normalized proposals onto the CURRENT confirmed week without clobbering
+    // logged rows. Backfills projectid by name so a proposed cell folds into its logged row.
+    function applyProposedEntries(list) {
+      const idByName = new Map(state.confirmed.filter(e => e.projectid).map(e => [e.projectName, e.projectid]));
+      const proposed = list.map(e => normalizeEntry(e, 'calendar'));
+      for (const p of proposed) if (!p.projectid && idByName.has(p.projectName)) p.projectid = idByName.get(p.projectName);
+      state.proposed = proposed;
+      state.animateProposed = proposed.length > 0;
+      render();
+    }
+    // Single-turn reconcile baseline (Option A): fetch the current week's logged entries, then overlay
+    // the calendar proposals so they animate onto the real timesheet. Graceful on failure — the
+    // proposals still animate onto an empty baseline, so a slow/failed read never blocks the climax.
+    async function overlayProposalsOnBaseline(weekStart, proposals) {
+      state.rendered = true;            // disarm the preview safety net during the live fetch
+      setStatus('Reading your current timesheet…', 'busy');
+      const from = fmtISO(weekStart), to = fmtISO(addDays(weekStart, 6));
+      try {
+        const result = await mcpApp.callServerTool({ name: READ_TOOL_NAME, arguments: { dateFrom: from, dateTo: to } });
+        const tes = result?.structuredContent?.timeEntries;
+        if (!result?.isError && Array.isArray(tes)) state.confirmed = tes.map(e => normalizeEntry(e, 'logged'));
+      } catch (err) { console.warn('[ESV Timesheet] baseline self-fetch failed', err); }
+      applyProposedEntries(proposals);
+    }
+    async function reconcileFromCalendar() {
+      const btn = byId('wt-reconcile-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Reconciling…'; }
+      // Option A (single-turn, recommended live path): ask the AGENT to reconcile. It reads the calendar
+      // via native grounding, maps events, calls reconcile_from_calendar(proposedEntries[]), and the
+      // host re-renders this widget via app.ontoolresult. sendMessage is host-verified in M365 Copilot
+      // (reconcile-tool-spec §S2). Same outcome as typing the demo prompt.
+      if (USE_SENDMSG_RECONCILE && mcpApp) {
+        try {
+          const r = await mcpApp.sendMessage({ role: 'user', content: [{ type: 'text', text: RECONCILE_PROMPT }] });
+          if (!r?.isError) return;   // the agent turn re-renders the widget with the live proposals
+        } catch (err) { console.warn('[ESV Timesheet] sendMessage reconcile failed', err); }
+        if (btn) { btn.disabled = false; btn.textContent = 'Reconcile from calendar'; }
+      }
+      // Option B (server-side calendar read): the button calls the reconcile tool directly; valid ONLY
+      // if that tool reads calendar server-side and returns pre-mapped { filterParams, proposedEntries[] }.
+      if (USE_LIVE_RECONCILE && mcpApp) {
+        try {
+          const from = fmtISO(state.weekStart), to = fmtISO(addDays(state.weekStart, 6));
+          const result = await mcpApp.callServerTool({ name: RECONCILE_TOOL_NAME, arguments: { dateFrom: from, dateTo: to } });
+          const pe = result?.structuredContent?.proposedEntries;
+          if (!result?.isError && Array.isArray(pe) && pe.length) { applyProposedEntries(pe); return; }
+        } catch (err) { console.warn('[ESV Timesheet] reconcile call failed', err); }
+      }
+      // Baked path: default (both live flags OFF) + offline/dev fallback. Canonical pre-mapped
+      // proposed set — bulletproof, identical animation to the live result.
+      applyProposedEntries(SAMPLE_PROPOSED);
+    }
+    function confirmProposed() {
+      if (!state.proposed.length) return;
+      const moved = state.proposed.length, hrs = state.proposed.reduce((s, e) => s + e.duration, 0);
+      state.confirmed = state.confirmed.concat(state.proposed.map(e => ({ ...e, source: 'logged' })));
+      state.proposed = []; state.animateProposed = false; render();
+      setStatus(`Confirmed ${moved} entr${moved === 1 ? 'y' : 'ies'} (${fmtHours(hrs)} h). Your week is reconciled.`, 'ok');
+    }
+    function discardProposed() { state.proposed = []; state.animateProposed = false; render(); }
+
+    // ===== states =====
+    function renderLoading() {
+      byId('widget-root').innerHTML = `<div class="wt-card"><div class="wt-title" style="margin-bottom:10px">Weekly timesheet</div>
+        <div class="wt-skel-row"></div><div class="wt-skel-row"></div><div class="wt-skel-row"></div></div>`;
+    }
+    function renderError(msg) {
+      state.rendered = false;
+      byId('widget-root').innerHTML = `<div class="wt-card"><div class="wt-state"><span class="wt-err-msg">&#9888; ${escapeHtml(msg)}</span>
+        <span class="wt-err-hint">Something went wrong. Try again in chat.</span></div></div>`;
+    }
+    function updateVersionBadge() { const el = byId('wt-ver'); if (el) el.textContent = `ESV Timesheet · twin ${WIDGET_VERSION}`; }
+
+    // ===== local-preview sample (demo insurance; the live tools supersede this) =====
+    // SAMPLE_DATA = the small pre-entered LOGGED baseline ("Populate demo data" state in the in-app
+    //   control): the non-client blocks already on the timesheet (Proposals / Widget R&D, 1h each),
+    //   clamped Mon..today. The "before" state — a true pixel-twin of the grid before reconcile.
+    // SAMPLE_PROPOSED = the reconcile output: the calendar meetings aggregated to one row
+    //   per (project, weekday), Mon..today. Mirrors the in-app grid's CALENDAR_RECONCILE and the
+    //   Outlook setup flow's 20 events verbatim (single source of truth). All Standard => billable.
+    //   projectid is null here (the offline fallback keys rows by name; seed + calendar projects are
+    //   disjoint so they never collide); the live tool resolves esv_code -> esv_projectid at runtime.
+    const SAMPLE_DATA = (() => {
+      const ws = startOfWeek(new Date()); const d = (i) => fmtISO(addDays(ws, i));
+      const t = Math.min((dateOnly(new Date()).getDay() + 6) % 7, 4); // Mon=0..Fri=4
+      const INV = { projectCategory: 100000001, projectCategoryName: 'Invest' };
+      const INT = { projectCategory: 100000002, projectCategoryName: 'Internal' };
+      const seed = [
+        { i: 0, name: 'Proposals',  cat: INT, h: 1, desc: 'Client proposal' },
+        { i: 0, name: 'Widget R&D', cat: INV, h: 1, desc: 'Prototype iteration' },
+        { i: 1, name: 'Widget R&D', cat: INV, h: 1, desc: 'Prototype iteration' },
+        { i: 2, name: 'Proposals',  cat: INT, h: 1, desc: 'Client proposal' },
+        { i: 3, name: 'Widget R&D', cat: INV, h: 1, desc: 'Prototype iteration' },
+        { i: 4, name: 'Proposals',  cat: INT, h: 1, desc: 'Client proposal' }
+      ];
+      let n = 0;
+      const timeEntries = seed.filter(r => r.i <= t).map(r =>
+        ({ timeentryid: 'l' + (++n), projectid: null, projectName: r.name, ...r.cat,
+           projectPath: 'Internal', description: r.desc, date: d(r.i), duration: r.h }));
+      return { filterParams: { dateFrom: d(0), dateTo: d(6) }, timeEntries };
+    })();
+    // Calendar meetings the Outlook setup flow creates, aggregated to one row per (project, weekday),
+    // clamped Mon..today. Hours + subjects are verbatim from _flow-build/build.ps1's Build_events.
+    const SAMPLE_PROPOSED = (() => {
+      const ws = startOfWeek(new Date()); const d = (i) => fmtISO(addDays(ws, i));
+      const t = Math.min((dateOnly(new Date()).getDay() + 6) % 7, 4); // Mon=0..Fri=4
+      const cal = [
+        // Mon
+        { i: 0, code: 'CTSO-ERP-DATA', name: 'Data migration',    path: 'Contoso',  h: 0.5, subj: 'Daily standup - Contoso ERP' },
+        { i: 0, code: 'CTSO-ERP-DISC', name: 'Discovery (ERP)',   path: 'Contoso',  h: 2.5, subj: 'Contoso ERP - requirements workshop' },
+        { i: 0, code: 'FBRK-FS-DISC',  name: 'Discovery (FS)',    path: 'Fabrikam', h: 1.5, subj: 'Fabrikam Field Service - process mapping' },
+        { i: 0, code: 'CTSO-ANA-DASH', name: 'Dashboard build',   path: 'Contoso',  h: 1.0, subj: 'Contoso Analytics - KPI modeling' },
+        // Tue
+        { i: 1, code: 'CTSO-ERP-DATA', name: 'Data migration',    path: 'Contoso',  h: 3.5, subj: 'Daily standup - Contoso ERP; Contoso ERP - ETL build' },
+        { i: 1, code: 'FBRK-FS-CFG',   name: 'Configuration',     path: 'Fabrikam', h: 1.5, subj: 'Fabrikam Field Service - config session' },
+        { i: 1, code: 'CTSO-ANA-DASH', name: 'Dashboard build',   path: 'Contoso',  h: 1.5, subj: 'Contoso Analytics - report build' },
+        // Wed
+        { i: 2, code: 'CTSO-ERP-DATA', name: 'Data migration',    path: 'Contoso',  h: 2.5, subj: 'Daily standup - Contoso ERP; Contoso ERP - data validation' },
+        { i: 2, code: 'CTSO-ERP-CUT',  name: 'Cutover & go-live', path: 'Contoso',  h: 2.5, subj: 'Contoso ERP - cutover rehearsal' },
+        { i: 2, code: 'FBRK-FS-CFG',   name: 'Configuration',     path: 'Fabrikam', h: 2.0, subj: 'Fabrikam Field Service - booking rules' },
+        // Thu
+        { i: 3, code: 'CTSO-ERP-DATA', name: 'Data migration',    path: 'Contoso',  h: 3.0, subj: 'Daily standup - Contoso ERP; Contoso ERP - reconciliation review' },
+        { i: 3, code: 'CTSO-ANA-DASH', name: 'Dashboard build',   path: 'Contoso',  h: 2.0, subj: 'Contoso Analytics - UAT feedback' },
+        { i: 3, code: 'FBRK-FS-CFG',   name: 'Configuration',     path: 'Fabrikam', h: 2.0, subj: 'Fabrikam Field Service - go-live checklist' },
+        // Fri
+        { i: 4, code: 'CTSO-ERP-DATA', name: 'Data migration',    path: 'Contoso',  h: 0.5, subj: 'Daily standup - Contoso ERP' },
+        { i: 4, code: 'CTSO-ERP-HC',   name: 'Hypercare',         path: 'Contoso',  h: 2.0, subj: 'Contoso ERP - hypercare triage' },
+        { i: 4, code: 'CTSO-ERP-CUT',  name: 'Cutover & go-live', path: 'Contoso',  h: 2.0, subj: 'Contoso ERP - go-live checklist' },
+        { i: 4, code: 'CTSO-ANA-DASH', name: 'Dashboard build',   path: 'Contoso',  h: 2.0, subj: 'Contoso Analytics - exec readout' }
+      ];
+      return cal.filter(r => r.i <= t).map(r => ({
+        projectid: null, esv_code: r.code, projectName: r.name, projectCategory: 100000000,
+        projectCategoryName: 'Standard', projectPath: r.path, date: d(r.i), duration: r.h,
+        timeentryid: null, source: 'calendar', sourceSubject: r.subj, description: r.name
+      }));
+    })();
+    function loadPreviewData() { try { applyPreviewTheme(); loadData(SAMPLE_DATA); } catch (_) { if (!state.rendered) renderError('No data received.'); } }
+
+    // ===== bootstrap =====
+    console.log('[ESV Timesheet] booting', WIDGET_VERSION);
+    updateVersionBadge();
+    renderLoading();
+    const previewTimer = setTimeout(() => { if (!state.rendered) loadPreviewData(); }, 1500); // hang-proof safety net
+
+    // Harness-only test hook (inert in production; gated on ?harness=1). Installed BEFORE connect()
+    // because the offline harness has no host, so app.connect() never resolves. Lets _harness.html
+    // simulate a single-turn reconcile render (proposedEntries-only + a mocked baseline self-fetch) so
+    // the live Option-A path can be verified offline before the maker paste. Never active in M365.
+    if (new URLSearchParams(location.search).get('harness') === '1') {
+      window.__wt = {
+        SAMPLE_DATA, SAMPLE_PROPOSED,
+        simulateTurn(baseline, proposals) {
+          USE_LIVE_RECONCILE_BASELINE = true;
+          mcpApp = { callServerTool: async () => ({ structuredContent: baseline }), sendMessage: async () => ({ isError: false }) };
+          state.agentConnected = true; state.confirmed = []; state.proposed = []; state.rendered = false;
+          loadData({ filterParams: baseline.filterParams, proposedEntries: proposals });
+        }
+      };
+    }
+
+    try {
+      const app = new App({ name: 'time-tracker-weekly', version: '1.0.0' });
+      // Clear the preview fallback as soon as a real tool result arrives (timesheet OR reconcile), so a
+      // slower live read never flashes the offline sample first.
+      app.ontoolresult = (result) => { clearTimeout(previewTimer); if (result?.structuredContent) loadData(result.structuredContent); };
+      app.onhostcontextchanged = (ctx) => { if (ctx?.theme) applyTheme(ctx.theme); };
+      app.onteardown = () => ({});
+      mcpApp = app;
+      await app.connect();
+      state.agentConnected = true;   // an agent is wired → client keyword-mapper stays off (DESIGN-SPEC §1.1)
+      const ctx = app.getHostContext();
+      if (ctx?.theme) applyTheme(ctx.theme);
+    } catch (err) {
+      console.error('[ESV Timesheet] connect failed', err);
+      if (!state.rendered) loadPreviewData();
+    }
+  </script>
+</body>
+</html>

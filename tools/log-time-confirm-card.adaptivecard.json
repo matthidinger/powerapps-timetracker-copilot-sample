@@ -1,0 +1,94 @@
+{
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "type": "AdaptiveCard",
+  "version": "1.5",
+  "_comment": "Confirm-card layout reference. This is the Adaptive Card form of the log_time_entries confirm chip and visually matches the HTML custom-tool UI. IMPORTANT: the App MCP custom-tool designer's UI field is HTML-ONLY (see learn.microsoft.com/power-apps/maker/model-driven-apps/enable-your-app-copilot) — you CANNOT paste an Adaptive Card there. The SHIPPING artifact is the equivalent HTML widget (widget/beat2-confirm-card.html), which is what goes in the wizard's 'custom HTML' box. This AC applies ONLY to the separate Copilot Studio app-assistant-agent TOPIC path (an Adaptive Card node), not the App MCP custom tool. Its 'Save to timesheet' Action.Submit uses the DOCUMENTED Power Apps host-action payload (data.type='PowerApps') that routes to Xrm.Copilot.addActionHandler('esv.logTime.save', ...) in the WeeklyTimesheet PCF, which creates the Draft rows and refreshes the matrix — bypassing the LLM, no bot. Kept as the visual/layout reference and the fallback if the topic path is ever used. See tools/log-time-tool-spec.md and learn.microsoft.com/power-apps/maker/model-driven-apps/customize-microsoft-365-copilot-chat.",
+  "body": [
+    {
+      "type": "ColumnSet",
+      "columns": [
+        {
+          "type": "Column",
+          "width": "auto",
+          "verticalContentAlignment": "Center",
+          "items": [
+            { "type": "Image", "url": "https://res.cdn.office.net/assets/mail/copilot/copilot-16.png", "width": "16px", "altText": "Copilot" }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "items": [
+            { "type": "TextBlock", "text": "Log time to your timesheet", "weight": "Bolder", "size": "Default", "wrap": true, "spacing": "None" },
+            { "type": "TextBlock", "text": "Here's what I understood · week of Jun 15", "isSubtle": true, "size": "Small", "wrap": true, "spacing": "None" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "separator": true,
+      "spacing": "Medium",
+      "columns": [
+        { "type": "Column", "width": "70px", "items": [ { "type": "TextBlock", "text": "DAY", "size": "Small", "weight": "Bolder", "isSubtle": true } ] },
+        { "type": "Column", "width": "stretch", "items": [ { "type": "TextBlock", "text": "PROJECT", "size": "Small", "weight": "Bolder", "isSubtle": true } ] },
+        { "type": "Column", "width": "auto", "items": [ { "type": "TextBlock", "text": "HOURS", "size": "Small", "weight": "Bolder", "isSubtle": true, "horizontalAlignment": "Right" } ] }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "columns": [
+        { "type": "Column", "width": "70px", "items": [ { "type": "TextBlock", "text": "Mon", "wrap": false } ] },
+        { "type": "Column", "width": "stretch", "items": [ { "type": "TextBlock", "text": "Contoso migration", "wrap": true, "color": "Good" } ] },
+        { "type": "Column", "width": "auto", "items": [ { "type": "TextBlock", "text": "4h", "horizontalAlignment": "Right", "weight": "Bolder" } ] }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "columns": [
+        { "type": "Column", "width": "70px", "items": [ { "type": "TextBlock", "text": "Tue", "wrap": false } ] },
+        { "type": "Column", "width": "stretch", "items": [ { "type": "TextBlock", "text": "Contoso migration", "wrap": true, "color": "Good" } ] },
+        { "type": "Column", "width": "auto", "items": [ { "type": "TextBlock", "text": "4h", "horizontalAlignment": "Right", "weight": "Bolder" } ] }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "columns": [
+        { "type": "Column", "width": "70px", "items": [ { "type": "TextBlock", "text": "Wed", "wrap": false } ] },
+        { "type": "Column", "width": "stretch", "items": [ { "type": "TextBlock", "text": "Contoso migration", "wrap": true, "color": "Good" } ] },
+        { "type": "Column", "width": "auto", "items": [ { "type": "TextBlock", "text": "4h", "horizontalAlignment": "Right", "weight": "Bolder" } ] }
+      ]
+    },
+    {
+      "type": "ColumnSet",
+      "separator": true,
+      "columns": [
+        { "type": "Column", "width": "stretch", "items": [ { "type": "TextBlock", "text": "Total · 3 entries", "weight": "Bolder", "isSubtle": true } ] },
+        { "type": "Column", "width": "auto", "items": [ { "type": "TextBlock", "text": "12h", "weight": "Bolder", "horizontalAlignment": "Right" } ] }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "type": "Action.Submit",
+      "title": "Save to timesheet",
+      "style": "positive",
+      "data": {
+        "type": "PowerApps",
+        "action": "esv.logTime.save",
+        "actionData": {
+          "entries": [
+            { "date": "2026-06-15", "hours": 4, "projectName": "Contoso migration", "projectCode": "CTSO-ERP-DATA" },
+            { "date": "2026-06-16", "hours": 4, "projectName": "Contoso migration", "projectCode": "CTSO-ERP-DATA" },
+            { "date": "2026-06-17", "hours": 4, "projectName": "Contoso migration", "projectCode": "CTSO-ERP-DATA" }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Action.Submit",
+      "title": "Cancel",
+      "data": { "type": "PowerApps", "action": "esv.logTime.cancel", "actionData": {} }
+    }
+  ]
+}

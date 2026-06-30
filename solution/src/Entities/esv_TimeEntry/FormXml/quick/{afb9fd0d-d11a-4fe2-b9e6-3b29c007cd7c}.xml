@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{afb9fd0d-d11a-4fe2-b9e6-3b29c007cd7c}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{66ff36d9-db1f-4f7c-8395-d3b9b798a39c}" IsUserDefined="1">
+          <labels>
+            <label description="" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{0951afc9-58e9-4e83-ba43-fb443561051b}">
+                  <labels>
+                    <label description="GENERAL" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1f0e0c4d-0274-47a8-af1e-155fca52cab6}">
+                        <labels>
+                          <label description="Title" languagecode="1033" />
+                        </labels>
+                        <control id="esv_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="esv_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000b1}">
+                        <labels>
+                          <label description="Project" languagecode="1033" />
+                        </labels>
+                        <control id="esv_project" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="esv_project" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000b2}">
+                        <labels>
+                          <label description="Date" languagecode="1033" />
+                        </labels>
+                        <control id="esv_date" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="esv_date" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000b3}">
+                        <labels>
+                          <label description="Duration (hours)" languagecode="1033" />
+                        </labels>
+                        <control id="esv_duration" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="esv_duration" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000b4}">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="esv_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="esv_status" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a10c4d1-1101-4a01-9a01-0000000000b5}" rowspan="2">
+                        <labels>
+                          <label description="Description" languagecode="1033" />
+                        </labels>
+                        <control id="esv_description" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="esv_description" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

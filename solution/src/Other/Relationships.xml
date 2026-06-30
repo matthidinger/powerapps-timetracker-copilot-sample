@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <EntityRelationship Name="business_unit_esv_project" />
+  <EntityRelationship Name="business_unit_esv_timeentry" />
+  <EntityRelationship Name="business_unit_esv_timesheet" />
+  <EntityRelationship Name="esv_project_parentproject" />
+  <EntityRelationship Name="esv_project_timeentries" />
+  <EntityRelationship Name="lk_esv_project_createdby" />
+  <EntityRelationship Name="lk_esv_project_modifiedby" />
+  <EntityRelationship Name="lk_esv_timeentry_createdby" />
+  <EntityRelationship Name="lk_esv_timeentry_modifiedby" />
+  <EntityRelationship Name="lk_esv_timesheet_createdby" />
+  <EntityRelationship Name="lk_esv_timesheet_modifiedby" />
+  <EntityRelationship Name="owner_esv_project" />
+  <EntityRelationship Name="owner_esv_timeentry" />
+  <EntityRelationship Name="owner_esv_timesheet" />
+  <EntityRelationship Name="team_esv_project" />
+  <EntityRelationship Name="team_esv_timeentry" />
+  <EntityRelationship Name="team_esv_timesheet" />
+  <EntityRelationship Name="user_esv_project" />
+  <EntityRelationship Name="user_esv_timeentry" />
+  <EntityRelationship Name="user_esv_timesheet" />
+</EntityRelationships>

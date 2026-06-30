@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26064.138" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26064.138" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26064.00138">
+  <SolutionManifest>
+    <UniqueName>EppcTimeTracker</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="EPPC Time Tracker" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Brownfield time-tracking demo: 3-level project hierarchy + weekly time entries." languagecode="1033" />
+    </Descriptions>
+    <Version>1.1.1.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>esvdemo</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="ESV Demo" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="Publisher for the EPPC time-tracker keynote demo." languagecode="1033" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>esv</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>72814</CustomizationOptionValuePrefix>
+      <Addresses />
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="1" schemaName="esv_project" behavior="0" />
+      <RootComponent type="1" schemaName="esv_timeentry" behavior="0" />
+      <RootComponent type="1" schemaName="esv_timesheet" behavior="0" />
+      <RootComponent type="61" schemaName="cr6a2_appesvtimetracker2" behavior="0" />
+      <RootComponent type="61" schemaName="cr6a2_esv_icon" behavior="0" />
+      <RootComponent type="61" schemaName="esv_project" behavior="0" />
+      <RootComponent type="61" schemaName="esv_project_icon" behavior="0" />
+      <RootComponent type="61" schemaName="esv_timeentry_icon" behavior="0" />
+      <RootComponent type="62" schemaName="esv_ESVTimeTracker" behavior="0" />
+      <RootComponent type="66" schemaName="esv_ESV.BudgetRiskGridCustomizer" behavior="0" />
+      <RootComponent type="66" schemaName="esv_ESV.WeeklyTimesheet" behavior="0" />
+      <RootComponent type="66" schemaName="esv_ESV.WeeklyTimesheetGrid" behavior="0" />
+      <RootComponent type="80" schemaName="esv_ESVTimeTracker" behavior="0" />
+      <RootComponent type="29" id="{8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f}" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="61" schemaName="msdyn_/Icons/AnalysisResult.svg" displayName="msdyn_/Icons/AnalysisResult.svg" solution="msdyn_PowerAppsChecker (2.2.3321.1)">
+          <package appName="PowerAppsChecker" version="2.2.3321.1">msdyn_PowerAppsCheckerAnchor (2.2.3321.1)</package>
+        </Required>
+        <Dependent type="62" schemaName="esv_ESVTimeTracker" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msdyn_clock-pause.svg" displayName="msdyn_clock-pause.svg" solution="msdyn_PowerAdminSettingsDataManagementSolution (2.2.3454.1)">
+          <package appName="PowerPlatformEnvironmentSettingsApp" version="2.2.3454.1">PowerPlatformEnvironmentSettingsApp_Anchor (2.2.3454.1)</package>
+        </Required>
+        <Dependent type="62" schemaName="esv_ESVTimeTracker" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="66" schemaName="Microsoft.PowerApps.PowerAppsOneGrid" displayName="Microsoft.PowerApps.PowerAppsOneGrid" solution="BaseCustomControlsCore (9.0.2606.4009)">
+          <package appName="Base Custom Controls" version="9.0.2606.4009">BaseCustomControlsCore (9.0.2606.4009)</package>
+        </Required>
+        <Dependent type="68" id="{e52a2734-6831-4569-8651-15ec0f42589f}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="CustomAPI" displayName="msdyn_PrettyPredict" solution="msdyn_AISolution (202605.2.5.1)" id.uniquename="msdyn_PrettyPredict">
+          <package appName="PowerAI" version="202605.2.5.1">msdyn_AISolutionAnchor (202605.2.5.1)</package>
+        </Required>
+        <Dependent type="MCPTool" displayName="mcpserverid.name=esv_ESVTimeTracker_MCPServer,name=esv_esvtimetracker_log_time_entries" id.mcpserverid.name="esv_ESVTimeTracker_MCPServer" id.name="esv_esvtimetracker_log_time_entries" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="CustomAPI" displayName="msdyn_PrettyPredict" solution="msdyn_AISolution (202605.2.5.1)" id.uniquename="msdyn_PrettyPredict">
+          <package appName="PowerAI" version="202605.2.5.1">msdyn_AISolutionAnchor (202605.2.5.1)</package>
+        </Required>
+        <Dependent type="MCPTool" displayName="mcpserverid.name=esv_ESVTimeTracker_MCPServer,name=esv_esvtimetracker_show_weekly_timesheet" id.mcpserverid.name="esv_ESVTimeTracker_MCPServer" id.name="esv_esvtimetracker_show_weekly_timesheet" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="AppChannel" solution="msdyn_AppFrameworkInfraExtensions (1.0.0.18)" id.uniquename="AppChannel">
+          <package appName="PowerAppsAppFramework Package" version="1.0.0.25">PowerAppsAppFramework_Anchor (1.0.0.25)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=esv_ESVTimeTracker,settingdefinitionid.uniquename=AppChannel" id.parentappmoduleid.uniquename="esv_ESVTimeTracker" id.settingdefinitionid.uniquename="AppChannel" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="HeaderAndNavigationRefresh" solution="msdyn_AppFrameworkInfraExtensions (1.0.0.18)" id.uniquename="HeaderAndNavigationRefresh">
+          <package appName="PowerAppsAppFramework Package" version="1.0.0.25">PowerAppsAppFramework_Anchor (1.0.0.25)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=esv_ESVTimeTracker,settingdefinitionid.uniquename=HeaderAndNavigationRefresh" id.parentappmoduleid.uniquename="esv_ESVTimeTracker" id.settingdefinitionid.uniquename="HeaderAndNavigationRefresh" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="m365copilotmodelappenabled" solution="msdyn_M365CopilotAppInfraSettings (9.2.0.5)" id.uniquename="m365copilotmodelappenabled">
+          <package appName="PowerAppsAppCopilotApp Package" version="9.2.0.5">msdyn_M365CopilotAppInfraSettings (9.2.0.5)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=esv_ESVTimeTracker,settingdefinitionid.uniquename=m365copilotmodelappenabled" id.parentappmoduleid.uniquename="esv_ESVTimeTracker" id.settingdefinitionid.uniquename="m365copilotmodelappenabled" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="msdyn_DefaultAgentEnvVarSchemaName" solution="msdyn_M365CopilotAppInfraSettings (9.2.0.5)" id.uniquename="msdyn_DefaultAgentEnvVarSchemaName">
+          <package appName="PowerAppsAppCopilotApp Package" version="9.2.0.5">msdyn_M365CopilotAppInfraSettings (9.2.0.5)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=esv_ESVTimeTracker,settingdefinitionid.uniquename=msdyn_DefaultAgentEnvVarSchemaName" id.parentappmoduleid.uniquename="esv_ESVTimeTracker" id.settingdefinitionid.uniquename="msdyn_DefaultAgentEnvVarSchemaName" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

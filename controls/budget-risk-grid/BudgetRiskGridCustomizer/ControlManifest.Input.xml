@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ESV" constructor="BudgetRiskGridCustomizer" version="1.0.1" display-name-key="Budget Risk Grid Customizer" description-key="Renders the project Status as a colored pill, % consumed as a threshold-colored progress bar, and budget/logged/remaining hours as colored numeric cells in the Power Apps grid control." control-type="virtual" >
+    <property name="EventName" display-name-key="EventName" description-key="Bound event name the grid uses to register the customizer." of-type="SingleLine.Text" usage="bound" required="true" />
+    <resources>
+      <code path="index.ts" order="1"/>
+      <platform-library name="React" version="16.14.0" />
+    </resources>
+  </control>
+</manifest>

@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModule>
+  <UniqueName>esv_ESVTimeTracker</UniqueName>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <WebResourceId>a5850b75-2970-f111-ab0f-00224804076b</WebResourceId>
+  <OptimizedFor></OptimizedFor>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <FormFactor>1</FormFactor>
+  <ClientType>4</ClientType>
+  <NavigationType>0</NavigationType>
+  <AppModuleComponents>
+    <AppModuleComponent type="1" schemaName="esv_project" />
+    <AppModuleComponent type="1" schemaName="esv_timeentry" />
+    <AppModuleComponent type="62" schemaName="esv_ESVTimeTracker" />
+  </AppModuleComponents>
+  <AppModuleRoleMaps>
+    <Role id="{627090ff-40a3-4053-8790-584edc5be201}" />
+    <Role id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+  </AppModuleRoleMaps>
+  <LocalizedNames>
+    <LocalizedName description="ESV Time Tracker" languagecode="1033" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description description="Time tracking for the ESV consultancy: projects, weekly time entries, and a custom week-view widget." languagecode="1033" />
+  </Descriptions>
+  <appelements>
+    <appelement uniquename="cre09_esv_ESVTimeTracker_name_esv_ESVTimeTracker_MCPServer">
+      <iscustomizable>1</iscustomizable>
+      <name>ESV Time Tracker MCP Server</name>
+      <objectid>
+        <name>esv_ESVTimeTracker_MCPServer</name>
+      </objectid>
+      <objectidtype>mcpserver</objectidtype>
+    </appelement>
+  </appelements>
+  <appsettings>
+    <appsetting settingdefinitionid.uniquename="AppChannel">
+      <iscustomizable>1</iscustomizable>
+      <value>1</value>
+    </appsetting>
+    <appsetting settingdefinitionid.uniquename="HeaderAndNavigationRefresh">
+      <iscustomizable>1</iscustomizable>
+      <value>2</value>
+    </appsetting>
+    <appsetting settingdefinitionid.uniquename="m365copilotmodelappenabled">
+      <iscustomizable>1</iscustomizable>
+      <value>2</value>
+    </appsetting>
+    <appsetting settingdefinitionid.uniquename="msdyn_DefaultAgentEnvVarSchemaName">
+      <iscustomizable>1</iscustomizable>
+      <value>96f79be1-236c-f111-ab0f-002248040c46</value>
+    </appsetting>
+  </appsettings>
+</AppModule>
