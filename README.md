@@ -9,6 +9,11 @@ reconcile-from-calendar) light up inside Microsoft 365 Copilot.
 The theme: *breathe new life into your existing investments* — keep the app you
 have and add agentic, in-context AI on top of it.
 
+> 🎥 **Watch the keynote demo** — this sample presented live:
+> [youtube.com/watch?v=nOqZhkdYDAQ](https://www.youtube.com/watch?v=nOqZhkdYDAQ&t=1461s).
+
+![Reconcile a week of Outlook meetings into timesheet entries from Copilot — the hero moment](docs/images/copilot-reconcile-calendar.png)
+
 > **Credits.** This sample is inspired by the work of Power Apps MVP
 > **Diana Birkelbach** and her posts on building Copilot UI widgets powered by
 > Power Apps. See
@@ -77,6 +82,23 @@ part the sample is teaching: see
 5. Calendar → custom week-view widget — reconcile a week of meetings into time
    entries (the hero moment).
 6. The reveal — publishing the app's tools is, under the hood, an MCP server.
+
+## See it in action
+
+**Agent Mode logs time inside the app.** Ask in natural language; the app's own
+log-time tool stages the entries in a confirm card, and you commit them to the
+weekly timesheet.
+
+![Copilot logging time to the weekly timesheet from inside the model-driven app](docs/images/copilot-log-time-in-app.png)
+
+**Create a record from an email.** In Outlook, the agent reads the message and
+prefills a new project record — name, client, lead, category, and billable from
+the email body — ready to confirm.
+
+![Copilot creating a project record from an Outlook email](docs/images/copilot-create-project-from-email.png)
+
+See the full [demo walkthrough](docs/demo-walkthrough.md) or watch the
+[keynote video](https://www.youtube.com/watch?v=nOqZhkdYDAQ&t=1461s).
 
 ---
 
