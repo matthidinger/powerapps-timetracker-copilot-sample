@@ -34,6 +34,7 @@ A suggested click-through is in [`docs/demo-walkthrough.md`](docs/demo-walkthrou
 | `widget/week-view-widget.html` | Hero custom-tool widget — a week-view matrix that renders the agent's reconcile proposals and commits them |
 | `widget/beat2-confirm-card.html` | Confirm-card widget for the log-time tool |
 | `solution/build-flow.ps1` | Regenerates the bundled "EPPC Demo Setup" cloud flow (Power Automate) — stages a demo week: clears + recreates calendar events and (optionally) seeds Dataverse time entries. Emits the workflow JSON into `solution/src/Workflows/`, so it ships inside the one `EppcTimeTracker` solution |
+| `solution/build-flow-solution.ps1` | Builds a flow-only solution zip (`EppcDemoSetup.zip`) for environments where the full solution can't be imported (MCP server reference). Contains just the flow + its two connection references |
 | `tools/` | Declarative-agent spec + custom-tool specs (log-time, reconcile-from-calendar), output schemas, sample week data |
 | `docs/build-the-tools.md` | How to author the MCP custom tools and publish-as-agent |
 | `solution/src/` | Unpacked solution XML for source control / diffing |
@@ -106,15 +107,23 @@ See the full [demo walkthrough](docs/demo-walkthrough.md) or watch the
 
 ### 0. Prerequisites
 
-- **.NET SDK 8** (user scope is fine): installed at `C:\Users\<you>\.dotnet`.
+- **.NET SDK 8** — user-scope (`C:\Users\<you>\.dotnet`) or machine-wide
+  (`C:\Program Files\dotnet`) both work.
 - **Power Platform CLI (`pac`)**: installed as a dotnet tool.
-- `pac` requires `DOTNET_ROOT`. Run this at the start of every `pac` shell:
+- `pac` requires `DOTNET_ROOT`. Set it to wherever your .NET SDK lives — run
+  `dotnet --list-runtimes` to confirm the path. Examples:
 
   ```powershell
+  # User-scope install (typical standalone install)
   $env:DOTNET_ROOT="$env:USERPROFILE\.dotnet"
   $env:Path="$env:USERPROFILE\.dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
+
+  # Machine-wide install (typical with Visual Studio)
+  $env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
+  $env:Path="$env:ProgramFiles\dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
   ```
 
+- **Node.js** (LTS) — required to build the PCF code components under `controls/`.
 - A Power Platform environment you can make and where you can enable preview
   features. Use a Production environment (not Developer) if you want to **share**
   the app with a team.
@@ -166,6 +175,45 @@ gaps the calendar-reconcile fills. Projects are data rows (not schema), so this
 seed runs once per environment to create the tree the agent tools bind to by
 `esv_code`.
 
+### 4. Build and push the PCF controls
+
+Each of the three controls under `controls/` must be built and pushed to the
+environment before the app can render them.
+
+```powershell
+# From the repo root — repeat for each control
+cd controls\weekly-timesheet;      npm ci; npm run build; pac pcf push --publisher-prefix esv
+cd ..\weekly-timesheet-grid;       npm ci; npm run build; pac pcf push --publisher-prefix esv
+cd ..\budget-risk-grid;            npm ci; npm run build; pac pcf push --publisher-prefix esv
+cd ..\..
+```
+
+After pushing, bind the controls to the `esv_timeentry` table form/view in
+the modern designer (Portal phase step 2 below).
+
+### 5. Deploy the demo-setup flow
+
+The "EPPC Demo Setup" cloud flow ships as source in `solution/src/Workflows/`,
+but the **full** `EppcTimeTracker` solution contains an environment-specific MCP
+server reference that blocks import into a fresh environment. To deploy **just
+the flow** (and its two connection references), build a flow-only solution:
+
+```powershell
+.\solution\build-flow-solution.ps1         # emits solution/EppcDemoSetup.zip
+pac solution import --path solution\EppcDemoSetup.zip --activate-plugins
+```
+
+After import, open the flow in Power Automate, bind the two connection
+references (`esv_demosetupoutlook` → your Office 365 Outlook connection,
+`esv_demosetupdataverse` → your Dataverse connection), then **turn on** the
+flow.
+
+> **Why not import the full solution?** The full solution includes the MCP
+> server (`esv_ESVTimeTracker_MCPServer`), which contains environment-specific
+> IDs that can't migrate. The from-scratch provisioning path builds the schema
+> from code (steps 2–3), pushes the controls (step 4), and adds the app +
+> tools in the portal (below). The flow-only solution fills the remaining gap.
+
 ---
 
 ## Portal phase (GUI — must be done in the maker portal)
@@ -211,9 +259,9 @@ pac solution unpack --zipfile "$out\EppcTimeTracker.zip" --folder "$out\src" --p
 The repo separates one-time bootstrap from per-run reset:
 
 - **One-time (per environment):** `data\seed-data.ps1` creates the project tree
-  and history. The "EPPC Demo Setup" flow ships **inside** the `EppcTimeTracker`
-  solution, so a single solution import installs it; bind its Outlook + Dataverse
-  connections once.
+  and history. Deploy the "EPPC Demo Setup" flow via the flow-only solution
+  (see step 5 above); bind its Outlook + Dataverse connections once and turn it
+  on.
 - **Per run:** trigger the "EPPC Demo Setup" flow. It clears and recreates the
   week's calendar events (Mon→today) in the runner's own calendar and (optionally,
   premium) reseeds the week's draft time entries — staging the "before" state in a
@@ -234,7 +282,8 @@ Suggested staging prompts are in `docs/demo-prompts.txt`.
 
 | Symptom | Fix |
 |---|---|
-| `You must install or update .NET to run this application` (pac) | Set `DOTNET_ROOT` + PATH (see Prerequisites). Each new shell is a fresh process. |
+| `You must install or update .NET to run this application` (pac) | Set `DOTNET_ROOT` to your .NET SDK path + update PATH (see Prerequisites). Run `dotnet --list-runtimes` to find the right path. Each new shell is a fresh process. |
+| Unresolved reference `esv_ESVTimeTracker_MCPServer` on import | The full solution contains an environment-specific MCP server. Use the from-scratch path (provision from code + flow-only solution) instead of importing the full `.zip`. |
 | Device code prompt on every run | The cached refresh token is missing/expired. Re-auth once; it re-caches to `.secrets/`. |
 | `$host` errors in custom scripts | `$host` is reserved in PowerShell; the scripts use `$envHost`. |
 | OData filter fails on project names with `&` | Filter values are URL-encoded via `[Uri]::EscapeDataString`. Keep that if editing queries. |

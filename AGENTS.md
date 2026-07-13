@@ -13,6 +13,8 @@ widgets, a declarative agent, and a demo-setup flow. Start with the
 - `tools/` — declarative-agent + custom-tool specs and sample week data.
 - `solution/build-flow.ps1` — regenerates the demo-setup cloud flow (`EppcDemoSetup`) into
   `solution/src/Workflows/`, so it ships inside the one `EppcTimeTracker` solution.
+- `solution/build-flow-solution.ps1` — builds a flow-only solution zip (`EppcDemoSetup.zip`)
+  for fresh environments where the full solution can't be imported (MCP server reference).
 - `solution/src/` — unpacked solution XML for diffing (entities, controls, app, MCP server, flow).
 
 ## Conventions
