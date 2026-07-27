@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26064.138" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SolutionManifest>
+    <UniqueName>EppcDemoSetup</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="EPPC Demo Setup" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Flow-only solution: the EPPC Demo Setup cloud flow and its Outlook + Dataverse connection references. Deploy this into environments where the full EppcTimeTracker solution can't be imported (it carries an environment-specific MCP server reference)." languagecode="1033" />
+    </Descriptions>
+    <Version>1.0.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>esvdemo</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="ESV Demo" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions>
+        <Description description="Publisher for the EPPC time-tracker keynote demo." languagecode="1033" />
+      </Descriptions>
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>esv</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>72814</CustomizationOptionValuePrefix>
+      <Addresses />
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="29" id="{8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f}" behavior="0" />
+    </RootComponents>
+    <MissingDependencies />
+  </SolutionManifest>
+</ImportExportXml>

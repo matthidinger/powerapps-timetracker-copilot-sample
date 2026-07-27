@@ -33,10 +33,12 @@ A suggested click-through is in [`docs/demo-walkthrough.md`](docs/demo-walkthrou
 | `controls/budget-risk-grid/` | PCF grid customizer — status-color + budget-risk cell rendering on the project grid |
 | `widget/week-view-widget.html` | Hero custom-tool widget — a week-view matrix that renders the agent's reconcile proposals and commits them |
 | `widget/beat2-confirm-card.html` | Confirm-card widget for the log-time tool |
-| `solution/build-flow.ps1` | Regenerates the bundled "EPPC Demo Setup" cloud flow (Power Automate) — stages a demo week: clears + recreates calendar events and (optionally) seeds Dataverse time entries. Emits the workflow JSON into `solution/src/Workflows/`, so it ships inside the one `EppcTimeTracker` solution |
+| `solution/build-flow.ps1` | Regenerates the "EPPC Demo Setup" cloud flow (Power Automate) — stages a demo week: clears + recreates calendar events and (optionally) seeds Dataverse time entries. Emits the workflow JSON into `solution/flow-src/Workflows/` (its own flow-only solution, separate from `EppcTimeTracker`) |
+| `solution/build-flow-solution.ps1` | Packs `solution/flow-src/` into `EppcDemoSetup.zip` (via `pac solution pack`, with a pack→unpack self-test). Import this flow-only solution into any environment |
 | `tools/` | Declarative-agent spec + custom-tool specs (log-time, reconcile-from-calendar), output schemas, sample week data |
 | `docs/build-the-tools.md` | How to author the MCP custom tools and publish-as-agent |
-| `solution/src/` | Unpacked solution XML for source control / diffing |
+| `solution/src/` | Unpacked `EppcTimeTracker` solution XML for source control / diffing |
+| `solution/flow-src/` | Unpacked flow-only `EppcDemoSetup` solution (the flow + its two connection references) |
 | `DESIGN-SPEC.md` | Visual + interaction spec for the widgets and controls |
 
 ## Data model
@@ -106,13 +108,21 @@ See the full [demo walkthrough](docs/demo-walkthrough.md) or watch the
 
 ### 0. Prerequisites
 
-- **.NET SDK 8** (user scope is fine): installed at `C:\Users\<you>\.dotnet`.
+- **.NET SDK 8** — user-scope (`C:\Users\<you>\.dotnet`) or machine-wide
+  (`C:\Program Files\dotnet`, typical with Visual Studio) both work.
+- **Node.js** (LTS) — required to build the PCF code components under `controls/`.
 - **Power Platform CLI (`pac`)**: installed as a dotnet tool.
-- `pac` requires `DOTNET_ROOT`. Run this at the start of every `pac` shell:
+- `pac` requires `DOTNET_ROOT`. Set it to wherever your .NET SDK lives (run
+  `dotnet --list-runtimes` to confirm the path) at the start of every `pac` shell:
 
   ```powershell
+  # User-scope install (typical standalone install)
   $env:DOTNET_ROOT="$env:USERPROFILE\.dotnet"
   $env:Path="$env:USERPROFILE\.dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
+
+  # Machine-wide install (typical with Visual Studio)
+  $env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
+  $env:Path="$env:ProgramFiles\dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
   ```
 
 - A Power Platform environment you can make and where you can enable preview
@@ -166,6 +176,44 @@ gaps the calendar-reconcile fills. Projects are data rows (not schema), so this
 seed runs once per environment to create the tree the agent tools bind to by
 `esv_code`.
 
+### 4. Build and push the PCF controls
+
+The three code components under `controls/` (the weekly-timesheet matrix, its
+dataset grid host, and the budget-risk grid customizer) must be built and pushed
+into the environment before the app can render them. From the repo root, build
+and push each one (each `pac pcf push` lands the control in a temporary
+`PowerAppsTools_esv` solution — that's expected):
+
+```powershell
+foreach ($c in 'weekly-timesheet','weekly-timesheet-grid','budget-risk-grid') {
+  Push-Location "controls\$c"
+  npm ci
+  npm run build
+  pac pcf push --publisher-prefix esv
+  Pop-Location
+}
+```
+
+You bind the pushed controls to the app in the portal (Portal phase step 2 below).
+
+### 5. Deploy the demo-setup flow
+
+The "EPPC Demo Setup" cloud flow ships as its **own** solution (`EppcDemoSetup`),
+separate from the app solution. That's deliberate: the full `EppcTimeTracker`
+solution carries an environment-specific MCP server reference that blocks import
+into a fresh environment, whereas the flow-only solution imports anywhere. Build
+and import it:
+
+```powershell
+.\solution\build-flow-solution.ps1        # emits solution\EppcDemoSetup.zip
+pac solution import --path solution\EppcDemoSetup.zip --activate-plugins
+```
+
+After import, open the flow in Power Automate, bind its two connection references
+(`esv_demosetupoutlook` → your Office 365 Outlook connection,
+`esv_demosetupdataverse` → your Microsoft Dataverse connection), then **turn on**
+the flow.
+
 ---
 
 ## Portal phase (GUI — must be done in the maker portal)
@@ -176,6 +224,12 @@ target environment selected.
 1. **Enable preview / Copilot settings** for the environment.
 2. **Build the model-driven app**: New app (modern designer) → add `esv_project`
    and `esv_timeentry` → Save → Publish.
+   - **Bind the PCF controls** you pushed in step 4 to the app:
+     - On the `esv_timeentry` table, set the **Weekly Timesheet** (or **Weekly
+       Timesheet Grid**) control as a custom control on the main form / view so
+       the timesheet matrix renders in-app.
+     - On the `esv_project` table's grid/view, add the **Budget Risk Grid
+       Customizer** control so status pills and budget-risk cells render.
    - **Add the app to the `EppcTimeTracker` solution** so it migrates with
      everything else, then re-export (below). An app left outside the solution
      will not travel.
@@ -204,6 +258,12 @@ pac solution export --name EppcTimeTracker --path "$out\EppcTimeTracker_managed.
 pac solution unpack --zipfile "$out\EppcTimeTracker.zip" --folder "$out\src" --packagetype Unmanaged --allowDelete
 ```
 
+> The demo-setup flow is intentionally **not** part of `EppcTimeTracker` — it has
+> its own `EppcDemoSetup` solution (`solution/flow-src`, rebuilt by
+> `build-flow.ps1` + `build-flow-solution.ps1`). Keep the flow out of the
+> `EppcTimeTracker` solution in your source environment so this re-export doesn't
+> pull it back in.
+
 ---
 
 ## Demo reset
@@ -211,9 +271,10 @@ pac solution unpack --zipfile "$out\EppcTimeTracker.zip" --folder "$out\src" --p
 The repo separates one-time bootstrap from per-run reset:
 
 - **One-time (per environment):** `data\seed-data.ps1` creates the project tree
-  and history. The "EPPC Demo Setup" flow ships **inside** the `EppcTimeTracker`
-  solution, so a single solution import installs it; bind its Outlook + Dataverse
-  connections once.
+  and history. The "EPPC Demo Setup" flow ships as its **own** flow-only solution
+  (`EppcDemoSetup`) — build + import it via `.\solution\build-flow-solution.ps1`
+  (see step 5 above); bind its Outlook + Dataverse
+  connections once and turn it on.
 - **Per run:** trigger the "EPPC Demo Setup" flow. It clears and recreates the
   week's calendar events (Mon→today) in the runner's own calendar and (optionally,
   premium) reseeds the week's draft time entries — staging the "before" state in a
@@ -234,7 +295,8 @@ Suggested staging prompts are in `docs/demo-prompts.txt`.
 
 | Symptom | Fix |
 |---|---|
-| `You must install or update .NET to run this application` (pac) | Set `DOTNET_ROOT` + PATH (see Prerequisites). Each new shell is a fresh process. |
+| `You must install or update .NET to run this application` (pac) | Set `DOTNET_ROOT` to your .NET SDK path + PATH (see Prerequisites); run `dotnet --list-runtimes` to find it. Each new shell is a fresh process. |
+| Unresolved reference `esv_ESVTimeTracker_MCPServer` when importing a solution | You're importing the full `EppcTimeTracker` `.zip`, which carries an environment-specific MCP server. Provision from code instead (schema + data + PCF push + the flow-only `EppcDemoSetup.zip`), then add the app + tools in the portal. |
 | Device code prompt on every run | The cached refresh token is missing/expired. Re-auth once; it re-caches to `.secrets/`. |
 | `$host` errors in custom scripts | `$host` is reserved in PowerShell; the scripts use `$envHost`. |
 | OData filter fails on project names with `&` | Filter values are URL-encoded via `[Uri]::EscapeDataString`. Keep that if editing queries. |
