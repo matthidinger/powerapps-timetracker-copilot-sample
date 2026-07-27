@@ -38,7 +38,6 @@
       <RootComponent type="66" schemaName="esv_ESV.WeeklyTimesheet" behavior="0" />
       <RootComponent type="66" schemaName="esv_ESV.WeeklyTimesheetGrid" behavior="0" />
       <RootComponent type="80" schemaName="esv_ESVTimeTracker" behavior="0" />
-      <RootComponent type="29" id="{8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f}" behavior="0" />
     </RootComponents>
     <MissingDependencies>
       <MissingDependency>

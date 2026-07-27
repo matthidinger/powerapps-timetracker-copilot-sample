@@ -24,13 +24,20 @@ Please also read [`AGENTS.md`](AGENTS.md) for the repo's conventions and
 
 This repo is developed on Windows with PowerShell. You'll need:
 
-- **.NET SDK 8** (user scope at `C:\Users\<you>\.dotnet` is fine).
+- **.NET SDK 8** — user-scope (`C:\Users\<you>\.dotnet`) or machine-wide
+  (`C:\Program Files\dotnet`) both work.
 - **Power Platform CLI (`pac`)**, installed as a dotnet tool. `pac` needs
-  `DOTNET_ROOT` set per shell:
+  `DOTNET_ROOT` set to your .NET SDK path per shell (run `dotnet --list-runtimes`
+  to confirm):
 
   ```powershell
+  # User-scope install
   $env:DOTNET_ROOT="$env:USERPROFILE\.dotnet"
   $env:Path="$env:USERPROFILE\.dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
+
+  # Machine-wide install (e.g. via Visual Studio)
+  $env:DOTNET_ROOT="$env:ProgramFiles\dotnet"
+  $env:Path="$env:ProgramFiles\dotnet;$env:USERPROFILE\.dotnet\tools;"+$env:Path
   ```
 
 - **Node.js** (LTS) for building the PCF code components under `controls/`.

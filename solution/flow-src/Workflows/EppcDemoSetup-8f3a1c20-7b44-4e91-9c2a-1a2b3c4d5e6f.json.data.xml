@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Workflow WorkflowId="{8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f}" Name="EPPC Demo Setup" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <JsonFileName>/Workflows/EppcDemoSetup-8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f.json</JsonFileName>
   <Type>1</Type>

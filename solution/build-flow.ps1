@@ -1,9 +1,11 @@
-# Regenerates the EppcDemoSetup workflow JSON inside the EppcTimeTracker solution: one manual-trigger
-# cloud flow that creates the reconcile demo CALENDAR (Office 365 Outlook, STANDARD connector) and
-# (optionally) seeds Dataverse time entries. The flow ships INSIDE the app solution, so deployment is
-# a single import. This script only emits the workflow .json into solution/src/Workflows; the
-# connection references, root component, and metadata are committed in solution/src (run
-# `pac solution pack --folder solution/src --packagetype Unmanaged` to repackage).
+# Regenerates the EppcDemoSetup workflow JSON in its own flow-only solution (EppcDemoSetup): one
+# manual-trigger cloud flow that creates the reconcile demo CALENDAR (Office 365 Outlook, STANDARD
+# connector) and (optionally) seeds Dataverse time entries. The flow is NOT part of the app solution
+# (EppcTimeTracker); it lives in solution/flow-src and ships as a separate EppcDemoSetup.zip so it can
+# be deployed into fresh environments that can't import the full app solution. This script only emits
+# the workflow .json into solution/flow-src/Workflows; the connection references, root component, and
+# metadata are committed in solution/flow-src (run `.\solution\build-flow-solution.ps1` to repackage
+# EppcDemoSetup.zip).
 # Data-driven: an events array, filtered to Mon..today, created in the runner's default
 # calendar. Dynamic to "today" (UTC) so the demo week math doesn't roll back a day when run
 # in the morning from a tz ahead of US time. Dataverse seeding lives in the PCF, not here.
@@ -30,7 +32,7 @@
 # calendar -- the event ids the get returns are the ones the delete removes.
 $ErrorActionPreference = 'Stop'
 $root  = $PSScriptRoot
-$src   = Join-Path $root 'src'
+$src   = Join-Path $root 'flow-src'
 $wfDir = Join-Path $src 'Workflows'
 $wfGuid = '8f3a1c20-7b44-4e91-9c2a-1a2b3c4d5e6f'   # same GUID -> updates the existing flow
 $wfFile = "EppcDemoSetup-$wfGuid.json"
@@ -438,4 +440,4 @@ if ($IncludeDataverseSeed) {
 } else {
   Write-Host "Dataverse seed OFF (calendar-only)." -ForegroundColor Yellow
 }
-Write-Host "Next: pac solution pack --folder solution/src --packagetype Unmanaged (repackage the bundled solution)." -ForegroundColor Cyan
+Write-Host "Next: .\solution\build-flow-solution.ps1 (repackage EppcDemoSetup.zip from solution/flow-src)." -ForegroundColor Cyan
